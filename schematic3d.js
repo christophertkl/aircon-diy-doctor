@@ -2,7 +2,7 @@
 import * as THREE from "https://esm.sh/three@0.170.0";
 import { OrbitControls } from "https://esm.sh/three@0.170.0/examples/jsm/controls/OrbitControls.js";
 
-function createLogoTexture() {
+function createLogoTexture(modelId) {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
   canvas.height = 128;
@@ -11,47 +11,80 @@ function createLogoTexture() {
   ctx.fillStyle = "#f4f6f8";
   ctx.fillRect(0, 0, 512, 128);
 
-  // Mitsubishi 3-diamond red emblem
-  ctx.fillStyle = "#dc2626";
-  const cx = 135;
-  const cy = 62;
-  // Top diamond
-  ctx.beginPath();
-  ctx.moveTo(cx, cy - 28);
-  ctx.lineTo(cx + 12, cy - 10);
-  ctx.lineTo(cx, cy + 4);
-  ctx.lineTo(cx - 12, cy - 10);
-  ctx.closePath();
-  ctx.fill();
-  // Bottom-left diamond
-  ctx.beginPath();
-  ctx.moveTo(cx - 2, cy + 5);
-  ctx.lineTo(cx - 24, cy + 5);
-  ctx.lineTo(cx - 34, cy + 23);
-  ctx.lineTo(cx - 12, cy + 23);
-  ctx.closePath();
-  ctx.fill();
-  // Bottom-right diamond
-  ctx.beginPath();
-  ctx.moveTo(cx + 2, cy + 5);
-  ctx.lineTo(cx + 24, cy + 5);
-  ctx.lineTo(cx + 34, cy + 23);
-  ctx.lineTo(cx + 12, cy + 23);
-  ctx.closePath();
-  ctx.fill();
+  if (modelId === "daikin-ismileeco") {
+    // Daikin blue triangular emblem + wordmark
+    ctx.fillStyle = "#0097e0";
+    ctx.beginPath();
+    ctx.moveTo(118, 36);
+    ctx.lineTo(156, 64);
+    ctx.lineTo(118, 92);
+    ctx.closePath();
+    ctx.fill();
 
-  // Brand text
-  ctx.fillStyle = "#334155";
-  ctx.font = "700 22px -apple-system, BlinkMacSystemFont, sans-serif";
-  ctx.fillText("MITSUBISHI ELECTRIC", 182, 62);
-  ctx.fillStyle = "#64748b";
-  ctx.font = "600 13px -apple-system, BlinkMacSystemFont, sans-serif";
-  ctx.fillText("STARMEX  INVERTER", 182, 84);
+    ctx.fillStyle = "#0284c7";
+    ctx.font = "800 30px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.fillText("DAIKIN", 172, 68);
+    ctx.fillStyle = "#16a34a";
+    ctx.font = "600 16px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.fillText("iSmileEco  INVERTER", 174, 92);
+  } else {
+    // Mitsubishi 3-diamond red emblem
+    ctx.fillStyle = "#dc2626";
+    const cx = 135;
+    const cy = 62;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 28);
+    ctx.lineTo(cx + 12, cy - 10);
+    ctx.lineTo(cx, cy + 4);
+    ctx.lineTo(cx - 12, cy - 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(cx - 2, cy + 5);
+    ctx.lineTo(cx - 24, cy + 5);
+    ctx.lineTo(cx - 34, cy + 23);
+    ctx.lineTo(cx - 12, cy + 23);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(cx + 2, cy + 5);
+    ctx.lineTo(cx + 24, cy + 5);
+    ctx.lineTo(cx + 34, cy + 23);
+    ctx.lineTo(cx + 12, cy + 23);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = "#334155";
+    ctx.font = "700 22px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.fillText("MITSUBISHI ELECTRIC", 182, 62);
+    ctx.fillStyle = "#64748b";
+    ctx.font = "600 13px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.fillText("STARMEX  INVERTER", 182, 84);
+  }
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.anisotropy = 4;
   return tex;
 }
+
+export const MODEL_REGISTRY = {
+  "mitsubishi-starmex": {
+    id: "mitsubishi-starmex",
+    name: "Mitsubishi Electric Starmex (MSXY-FN/FP)",
+    accentColor: 0x0ea5e9,
+    ledColor: 0x22c55e,
+    dualVane: true,
+    curvedSmilePanel: false
+  },
+  "daikin-ismileeco": {
+    id: "daikin-ismileeco",
+    name: "Daikin iSmileEco (CTKM25/35)",
+    accentColor: 0x10b981,
+    ledColor: 0x38bdf8,
+    dualVane: false,
+    curvedSmilePanel: true
+  }
+};
 
 function createMeshFilterTexture() {
   const canvas = document.createElement("canvas");
@@ -87,8 +120,9 @@ function createMeshFilterTexture() {
 }
 
 export class AirconSchematic3D {
-  constructor(container) {
+  constructor(container, modelId = "mitsubishi-starmex") {
     this.container = container;
+    this.modelId = MODEL_REGISTRY[modelId] ? modelId : "mitsubishi-starmex";
     this.parts = {};
     this.activePart = null;
     this.isExploded = false;
@@ -96,8 +130,18 @@ export class AirconSchematic3D {
     this.clock = new THREE.Clock();
 
     this.initScene();
-    this.buildStarmexModel();
+    this.buildModel(this.modelId);
     this.animate();
+  }
+
+  setModel(modelId) {
+    const nextId = MODEL_REGISTRY[modelId] ? modelId : "mitsubishi-starmex";
+    if (nextId === this.modelId && this.root) return MODEL_REGISTRY[this.modelId].name;
+    this.modelId = nextId;
+    const prevPart = this.activePart;
+    this.buildModel(this.modelId);
+    if (prevPart) this.focusPart(prevPart);
+    return MODEL_REGISTRY[this.modelId].name;
   }
 
   initScene() {
@@ -171,7 +215,12 @@ export class AirconSchematic3D {
     });
   }
 
-  buildStarmexModel() {
+  buildModel(modelId) {
+    if (this.root) {
+      this.scene.remove(this.root);
+    }
+    this.parts = {};
+    const spec = MODEL_REGISTRY[modelId] || MODEL_REGISTRY["mitsubishi-starmex"];
     this.root = new THREE.Group();
     this.scene.add(this.root);
 
@@ -263,7 +312,7 @@ export class AirconSchematic3D {
       opacity: 0.92
     });
     const enzymeMat = new THREE.MeshStandardMaterial({
-      color: 0x0ea5e9,
+      color: spec.accentColor,
       roughness: 0.4
     });
 
@@ -282,7 +331,7 @@ export class AirconSchematic3D {
     this.root.add(filtersGroup);
     this.registerPart("filters", filtersGroup, "Nano-Platinum Filters & Enzyme Strips");
 
-    // 4. Starmex Flat Front Cover Panel (with Mitsubishi Electric Logo)
+    // 4. Front Cover Panel (Flat for Starmex, Curved Smile Contour for Daikin iSmileEco)
     const panelPivot = new THREE.Group();
     panelPivot.position.set(0, 0.49, 0.34);
 
@@ -290,9 +339,19 @@ export class AirconSchematic3D {
     panelBody.position.set(0, -0.36, 0);
     panelPivot.add(panelBody);
 
+    if (spec.curvedSmilePanel) {
+      // Signature Daikin iSmileEco subtle curved smile accent bar along bottom edge
+      const smileBar = new THREE.Mesh(
+        new THREE.BoxGeometry(3.04, 0.05, 0.075),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.25 })
+      );
+      smileBar.position.set(0, -0.68, 0.015);
+      panelPivot.add(smileBar);
+    }
+
     // Logo plate on front face
     const logoMat = new THREE.MeshStandardMaterial({
-      map: createLogoTexture(),
+      map: createLogoTexture(modelId),
       roughness: 0.3
     });
     const logoPlate = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.28), logoMat);
@@ -301,7 +360,11 @@ export class AirconSchematic3D {
 
     this.root.add(panelPivot);
     this.panelPivot = panelPivot;
-    this.registerPart("panel", panelPivot, "Starmex Easy-Clean Front Panel");
+    this.registerPart(
+      "panel",
+      panelPivot,
+      spec.curvedSmilePanel ? "Daikin iSmileEco Front Panel" : "Starmex Easy-Clean Front Panel"
+    );
 
     // 5. Condensate Drain Tray (under coils)
     const trayGroup = new THREE.Group();
@@ -356,10 +419,10 @@ export class AirconSchematic3D {
     const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 0.04), bezelMat);
     bezel.position.set(1.35, -0.32, 0.34);
 
-    // Dual Starmex green operation LEDs
+    // Dual operation LEDs (green for Starmex, cyan/blue Wi-Fi + green op for Daikin iSmileEco)
     const ledMat1 = new THREE.MeshStandardMaterial({
-      color: 0x22c55e,
-      emissive: 0x22c55e,
+      color: spec.ledColor,
+      emissive: spec.ledColor,
       emissiveIntensity: 1.6
     });
     const ledMat2 = ledMat1.clone();
@@ -406,7 +469,9 @@ export class AirconSchematic3D {
       });
     });
 
-    return this.activePart ? this.parts[this.activePart].label : "Mitsubishi Electric Starmex";
+    return this.activePart
+      ? this.parts[this.activePart].label
+      : MODEL_REGISTRY[this.modelId].name;
   }
 
   toggleExplode() {

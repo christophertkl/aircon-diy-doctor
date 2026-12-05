@@ -48,3 +48,11 @@ Track key product, UX, and technical decisions made during **JustBuildLah** so b
 - **Context:** Users need to know not just what tools are required, but where to quickly buy them, and they need safety warnings attached directly to the specific step where a hazard occurs (electrical, sharp fins, wet/dry vacuum, ladder).
 - **Decision:** Extend the Gemini JSON schema and UI so each tool in `toolsNeeded` renders with direct Shopee SG and Amazon SG search links, and each step in `steps` includes a `safetyPrecaution` callout displayed inline.
 - **Consequences / Next Steps:** Search URLs guarantee zero broken links without needing a product database; can later be upgraded to curated/affiliate product links.
+
+## ADR-005: Model-Specific 3D Schematic Registry (Mitsubishi Starmex & Daikin iSmileEco)
+- **Date:** 2026-12-05 12:05
+- **Author(s):** Team FixLah
+- **Status:** Accepted
+- **Context:** A generic blockout aircon isn't faithful enough for real DIY maintenance; users need model-specific visual cues (front panel contour, branding, LED placement, filter strips).
+- **Decision:** Introduce `MODEL_REGISTRY` in `schematic3d.js` starting with `mitsubishi-starmex` and `daikin-ismileeco`, add a `#modelSelect` switcher in the 3D toolbar, and auto-select the matching 3D model when Gemini's diagnosis identifies Daikin or Mitsubishi.
+- **Consequences / Next Steps:** Easy to add more brands/models (or swap in `.glb` assets) by adding entries to `MODEL_REGISTRY`.

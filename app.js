@@ -1,20 +1,27 @@
-import { AirconSchematic3D } from "./schematic3d.js";
+import { AirconSchematic3D, MODEL_REGISTRY } from "./schematic3d.js";
 
 const STORAGE_KEY = "fixlah_gemini_api_key";
 
 let schematic3d = null;
 const schematicContainer = document.getElementById("schematic3d");
 const schematicPartLabel = document.getElementById("schematicPartLabel");
+const modelSelect = document.getElementById("modelSelect");
 const toggleCoverBtn = document.getElementById("toggleCoverBtn");
 const toggleExplodeBtn = document.getElementById("toggleExplodeBtn");
 const resetViewBtn = document.getElementById("resetViewBtn");
 
 function ensureSchematic() {
   if (!schematic3d && schematicContainer) {
-    schematic3d = new AirconSchematic3D(schematicContainer);
+    schematic3d = new AirconSchematic3D(schematicContainer, modelSelect?.value || "mitsubishi-starmex");
   }
   return schematic3d;
 }
+
+modelSelect?.addEventListener("change", () => {
+  const s = ensureSchematic();
+  const name = s.setModel(modelSelect.value);
+  schematicPartLabel.textContent = `🎯 ${name}`;
+});
 
 toggleCoverBtn.addEventListener("click", () => {
   const s = ensureSchematic();
@@ -523,6 +530,14 @@ function renderResult(data) {
 
   resultSection.classList.remove("hidden");
   const s3d = ensureSchematic();
+  const applianceLower = (data.appliance || "").toLowerCase();
+  if (applianceLower.includes("daikin")) {
+    modelSelect.value = "daikin-ismileeco";
+    s3d.setModel("daikin-ismileeco");
+  } else if (applianceLower.includes("mitsubishi") || applianceLower.includes("starmex")) {
+    modelSelect.value = "mitsubishi-starmex";
+    s3d.setModel("mitsubishi-starmex");
+  }
   if (steps[0]?.part) {
     const label = s3d.focusPart(steps[0].part);
     schematicPartLabel.textContent = `🎯 ${label}`;
