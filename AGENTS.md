@@ -11,7 +11,7 @@ Keep the stack **zero-build** (plain ES modules + CDN Three.js) unless a decisio
 
 - `index.html` — Single-page mobile-first UI (capture/upload, symptom chips, diagnosis card, 3D viewer, repair checklist, API key modal).
 - `styles.css` — Dark theme styling and responsive layout.
-- `app.js` — Main app logic, Gemini `gemini-2.5-flash` REST call (`responseMimeType: "application/json"`), demo presets, and checklist-to-3D synchronization.
+- `app.js` — Main app logic, Gemini `gemini-3.5-flash-lite` REST call (`responseMimeType: "application/json"`), demo presets, and checklist-to-3D synchronization.
 - `schematic3d.js` — Procedural Three.js 3D Split-Unit Aircon model (`AirconSchematic3D`) with named parts:
   `isolator`, `panel`, `filters`, `coils`, `drain_tray`, `drain_pipe`, `louver`, `pcb`, `chassis`.
 - `DECISIONS.md` — Collaborative Architecture & Product Decision Log.

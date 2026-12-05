@@ -8,7 +8,7 @@
 ## What This Is
 A growing repository of interactive **home DIY maintenance simulators**, starting with **split-unit aircons**:
 - Upload or record a **photo or video** of a malfunctioning aircon (error codes, blinking LEDs, leaks, noises).
-- **Gemini (`gemini-2.5-flash`)** diagnoses the issue and generates a structured repair guide.
+- **Gemini (`gemini-3.5-flash-lite`)** diagnoses the issue and generates a structured repair guide.
 - An interactive **3D Split-Unit Aircon Schematic** (Three.js) syncs with the step-by-step checklist—highlighting the exact part, opening the cover, and sliding out filters as you go.
 
 ## Quick Start (Zero-Build)
