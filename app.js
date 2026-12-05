@@ -662,11 +662,55 @@ function renderResult(data) {
     s3d.setModel("mitsubishi-starmex");
   }
 
+  const STEP_VISUALS = {
+    isolator: {
+      caption: "Flip the 20A wall isolator rocker DOWN to OFF until the indicator light goes out.",
+      svg: `<svg viewBox="0 0 64 48" fill="none"><rect x="14" y="6" width="36" height="36" rx="4" stroke="#94a3b8" stroke-width="2" fill="#1e293b"/><rect x="26" y="14" width="12" height="20" rx="2" fill="#ef4444"/><path d="M56 14v18m0 0-5-5m5 5 5-5" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+    },
+    panel: {
+      caption: "Lift the front panel gently from both bottom corners until it clicks open.",
+      svg: `<svg viewBox="0 0 64 48" fill="none"><rect x="8" y="18" width="48" height="20" rx="3" stroke="#94a3b8" stroke-width="2" fill="#1e293b"/><path d="M10 18l8-10h28l8 10" stroke="#38bdf8" stroke-width="2" fill="rgba(56,189,248,0.15)"/><path d="M32 34V12m0 0-5 5m5-5 5 5" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/></svg>`
+    },
+    filters: {
+      caption: "Slide both mesh filters outward, rinse under cool water (<50°C), and dry in the shade.",
+      svg: `<svg viewBox="0 0 64 48" fill="none"><rect x="10" y="10" width="20" height="26" rx="2" stroke="#38bdf8" stroke-width="2" fill="rgba(56,189,248,0.15)"/><path d="M14 14v18M20 14v18M26 14v18M12 18h16M12 24h16M12 30h16" stroke="#38bdf8" stroke-width="1"/><path d="M36 23h18m0 0-5-5m5 5-5 5" stroke="#22c55e" stroke-width="2.2" stroke-linecap="round"/></svg>`
+    },
+    coils: {
+      caption: "Inspect behind the filters—never touch the sharp aluminum fins with bare hands.",
+      svg: `<svg viewBox="0 0 64 48" fill="none"><rect x="10" y="10" width="44" height="28" rx="3" stroke="#94a3b8" stroke-width="2" fill="#1e293b"/><path d="M16 14v20M22 14v20M28 14v20M34 14v20M40 14v20M46 14v20" stroke="#cbd5e1" stroke-width="1.8"/><circle cx="50" cy="12" r="6" fill="#f59e0b"/><path d="M50 9v3.5M50 14.5v.5" stroke="#0b1120" stroke-width="1.8" stroke-linecap="round"/></svg>`
+    },
+    drain_tray: {
+      caption: "Shine a flashlight into the bottom trough; keep water strictly away from the right-side PCB.",
+      svg: `<svg viewBox="0 0 64 48" fill="none"><path d="M10 26h44v8a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4v-8z" stroke="#38bdf8" stroke-width="2" fill="rgba(56,189,248,0.18)"/><path d="M20 12l4 8m8-10v10m12-8-4 8" stroke="#fde047" stroke-width="2" stroke-linecap="round"/></svg>`
+    },
+    drain_pipe: {
+      caption: "Seal a wet/dry vacuum nozzle with a rag over the drain pipe exit for 15–20 seconds.",
+      svg: `<svg viewBox="0 0 64 48" fill="none"><path d="M12 10v20a6 6 0 0 0 6 6h14" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/><path d="M36 36h18m-6-5 6 5-6 5" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+    },
+    louver: {
+      caption: "Verify Cool mode (snowflake) and ensure the horizontal vanes click firmly into place.",
+      svg: `<svg viewBox="0 0 64 48" fill="none"><rect x="8" y="10" width="48" height="14" rx="3" stroke="#94a3b8" stroke-width="2" fill="#1e293b"/><path d="M12 28h40" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/><path d="M22 33l-3 7m13-7v7m10-7 3 7" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/></svg>`
+    },
+    pcb: {
+      caption: "Point the remote at the right-side LED window and note the blink pattern or error code.",
+      svg: `<svg viewBox="0 0 64 48" fill="none"><rect x="12" y="10" width="16" height="28" rx="3" stroke="#94a3b8" stroke-width="2" fill="#1e293b"/><circle cx="20" cy="20" r="2.5" fill="#38bdf8"/><path d="M34 20c3-3 3 9 0 6m6-9c4-4 4 14 0 10" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/><circle cx="52" cy="24" r="4" fill="#22c55e"/></svg>`
+    },
+    chassis: {
+      caption: "Check overall airflow clearance (at least 30 cm clear around the unit).",
+      svg: `<svg viewBox="0 0 64 48" fill="none"><rect x="12" y="14" width="40" height="20" rx="3" stroke="#38bdf8" stroke-width="2" fill="#1e293b"/><path d="M8 24H3m58 0h-5M32 6v5m0 26v5" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/></svg>`
+    }
+  };
+
   function activateStep(idx) {
     const items = document.querySelectorAll(".step-item");
     if (!items.length) return;
     currentStepIdx = Math.max(0, Math.min(idx, items.length - 1));
-    items.forEach((el, i) => el.classList.toggle("active-step", i === currentStepIdx));
+    items.forEach((el, i) => {
+      el.classList.toggle("active-step", i === currentStepIdx);
+      el.classList.toggle("done", i < currentStepIdx);
+      const node = el.querySelector(".timeline-node");
+      if (node) node.textContent = i < currentStepIdx ? "✓" : String(i + 1);
+    });
     const step = currentStepsData[currentStepIdx];
     if (step?.part) {
       const label = s3d.focusPart(step.part);
@@ -677,6 +721,7 @@ function renderResult(data) {
         toggleCoverBtn.classList.add("active");
       }
     }
+    updateTimelineProgress(currentStepIdx + 1, items.length);
   }
 
   prevStepBtn.onclick = () => activateStep(currentStepIdx - 1);
@@ -690,43 +735,28 @@ function renderResult(data) {
     node.className = "timeline-node";
     node.textContent = String(idx + 1);
 
-    const checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-    checkbox.className = "step-checkbox";
-    checkbox.id = `step-${idx}`;
-
     const partBadge =
       step.part && PART_NAMES[step.part]
         ? `<span class="step-part-badge">🧊 ${PART_NAMES[step.part]}</span>`
         : "";
 
+    const visual = STEP_VISUALS[step.part] || STEP_VISUALS.chassis;
+    const visualHtml = `<div class="step-visual-cue">${visual.svg}<div class="step-visual-caption">${escapeHtml(visual.caption)}</div></div>`;
+
     const content = document.createElement("div");
+    content.style.flex = "1";
     content.innerHTML = `
       <div class="step-title">${escapeHtml(step.title)}${partBadge}</div>
       <div class="step-detail">${escapeHtml(step.detail)}</div>
+      ${visualHtml}
       ${step.safetyPrecaution ? `<div class="step-safety">⚠️ <strong>Safety:</strong> ${escapeHtml(step.safetyPrecaution)}</div>` : ""}
       ${step.tip ? `<div class="step-tip">💡 Tip: ${escapeHtml(step.tip)}</div>` : ""}
     `;
 
     li.appendChild(node);
-    li.appendChild(checkbox);
     li.appendChild(content);
 
-    checkbox.addEventListener("change", () => {
-      li.classList.toggle("done", checkbox.checked);
-      node.textContent = checkbox.checked ? "✓" : String(idx + 1);
-      updateProgress();
-    });
-
-    li.addEventListener("click", (e) => {
-      activateStep(idx);
-      if (e.target !== checkbox) {
-        checkbox.checked = !checkbox.checked;
-        li.classList.toggle("done", checkbox.checked);
-        node.textContent = checkbox.checked ? "✓" : String(idx + 1);
-        updateProgress();
-      }
-    });
+    li.addEventListener("click", () => activateStep(idx));
 
     stepsList.appendChild(li);
   });
@@ -744,16 +774,11 @@ function renderResult(data) {
   } else {
     proBox.classList.add("hidden");
   }
-
-  updateProgress();
 }
 
-function updateProgress() {
-  const checkboxes = document.querySelectorAll(".step-checkbox");
-  const total = checkboxes.length;
-  const done = Array.from(checkboxes).filter((c) => c.checked).length;
-  document.getElementById("progressText").textContent = `${done} / ${total} done`;
-  const pct = total ? Math.round((done / total) * 100) : 0;
+function updateTimelineProgress(stepNum, total) {
+  document.getElementById("progressText").textContent = `Step ${stepNum} / ${total}`;
+  const pct = total ? Math.round((stepNum / total) * 100) : 0;
   document.getElementById("progressBarFill").style.width = `${pct}%`;
 }
 
