@@ -1,4 +1,4 @@
-import { AirconSchematic3D, MODEL_REGISTRY } from "./schematic3d.js";
+import { AirconSchematic3D, MODEL_REGISTRY } from "./schematic3d.js?v=2";
 import { lookupErrorCode } from "./errorCodes.js";
 import { PHOTO, showPhotoPart } from "./photoGuide.js";
 import { verifyStepAccuracy, getCachedVerification } from "./decisionVerifier.js";

@@ -284,7 +284,13 @@ export class AirconSchematic3D {
     chassisGroup.add(bottomLip);
 
     this.root.add(chassisGroup);
-    this.registerPart("chassis", chassisGroup, "Starmex Indoor Chassis");
+    const brandShort =
+      modelId === "daikin-ismileeco"
+        ? "Daikin iSmileEco"
+        : modelId === "sharp-inverter"
+          ? "Sharp Plasmacluster"
+          : "Mitsubishi Starmex";
+    this.registerPart("chassis", chassisGroup, `${brandShort} Indoor Chassis`);
 
     // 2. Evaporator Coils (Slatted aluminum fins + copper U-bends)
     const coilsGroup = new THREE.Group();
@@ -345,7 +351,13 @@ export class AirconSchematic3D {
     });
 
     this.root.add(filtersGroup);
-    this.registerPart("filters", filtersGroup, "Nano-Platinum Filters & Enzyme Strips");
+    this.registerPart(
+      "filters",
+      filtersGroup,
+      modelId === "mitsubishi-starmex"
+        ? "Nano-Platinum Filters & Enzyme Strips"
+        : `${brandShort} Mesh Air Filters`
+    );
 
     // 4. Front Cover Panel (Flat for Starmex, Curved Smile Contour for Daikin iSmileEco)
     const panelPivot = new THREE.Group();
@@ -376,11 +388,7 @@ export class AirconSchematic3D {
 
     this.root.add(panelPivot);
     this.panelPivot = panelPivot;
-    this.registerPart(
-      "panel",
-      panelPivot,
-      spec.curvedSmilePanel ? "Daikin iSmileEco Front Panel" : "Starmex Easy-Clean Front Panel"
-    );
+    this.registerPart("panel", panelPivot, `${brandShort} Front Panel`);
 
     // 5. Condensate Drain Tray (under coils)
     const trayGroup = new THREE.Group();
