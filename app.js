@@ -1,6 +1,7 @@
 import { AirconSchematic3D, MODEL_REGISTRY } from "./schematic3d.js";
 import { lookupErrorCode } from "./errorCodes.js";
 import { PHOTO, showPhotoPart } from "./photoGuide.js";
+import { verifyStepAccuracy, getCachedVerification } from "./decisionVerifier.js";
 
 const photoGuide = document.getElementById("photoGuide");
 photoGuide.querySelector(".photo-img").src = PHOTO.src;
@@ -22,6 +23,7 @@ const startRepairBtn = document.getElementById("startRepairBtn");
 const toScreen2Btn = document.getElementById("toScreen2Btn");
 const backToScreen1Btn = document.getElementById("backToScreen1Btn");
 const backToScreen2Btn = document.getElementById("backToScreen2Btn");
+const verifyAllStepsBtn = document.getElementById("verifyAllStepsBtn");
 const voiceToggleBtn = document.getElementById("voiceToggleBtn");
 const wizStep3 = document.getElementById("wizStep3");
 
@@ -156,6 +158,7 @@ const resetViewBtn = document.getElementById("resetViewBtn");
 
 let currentStepIdx = 0; // 0 = Prep, 1..N = Repair steps
 let currentStepsData = [];
+let onApiKeySaved = null;
 
 function showScreen(num) {
   if (num !== 3) stopSpeaking();
@@ -529,6 +532,7 @@ saveApiKeyBtn.addEventListener("click", () => {
   }
   updateApiStatus();
   closeModal();
+  if (typeof onApiKeySaved === "function") onApiKeySaved();
 });
 
 // File handling
@@ -889,6 +893,215 @@ function renderResult(data) {
     }
   };
 
+  const PART_REF_IMAGES = {
+    isolator: {
+      src: "img/ref-isolator-off.jpg",
+      caption: "20A DP Aircon wall isolator switch flipped OFF with indicator light completely dark."
+    },
+    panel: {
+      src: "img/ref-panel-lift.jpg",
+      caption: "Lift the front cover evenly from both bottom edges until the hinges latch open."
+    },
+    filters: {
+      src: "img/ref-filters-slide.jpg",
+      caption: "Grip both bottom tabs and slide the curved mesh filter downward and forward out of its track."
+    },
+    coils: {
+      src: "img/ref-coils-fins.jpg",
+      caption: "Silver aluminum evaporator fins behind the filters—inspect for heavy dust or ice without touching bare fins."
+    },
+    drain_tray: {
+      src: "img/ref-drain-tray-algae.jpg",
+      caption: "Example of standing water and jelly-like algae/biofilm clogging the condensate drain tray beneath the evaporator coils."
+    },
+    drain_pipe: {
+      src: "img/ref-drain-vacuum.jpg",
+      caption: "Wrap a damp microfiber rag tightly around a wet/dry vacuum nozzle to seal it over the PVC drain pipe outlet."
+    },
+    louver: {
+      src: "img/ref-louver-vane.jpg",
+      caption: "Check that the horizontal airflow louver vane parks cleanly and clicks firmly into its pivot clasp."
+    },
+    pcb: {
+      src: "img/ref-pcb-led.jpg",
+      caption: "Point the remote at the right-side IR receiver and observe the green Operation LED blink pattern."
+    },
+    chassis: {
+      src: "img/ref-chassis-towel.jpg",
+      caption: "Place a dry microfiber towel and small bucket directly beneath the indoor unit before opening the panel."
+    }
+  };
+
+  const stepVerifications = new Map();
+
+  function buildVerifyPayload(stepNum) {
+    const step = steps[stepNum - 1];
+    const visual = STEP_VISUALS[step?.part] || STEP_VISUALS.chassis;
+    return {
+      appliance: data.appliance || primaryModelSelect?.options[primaryModelSelect.selectedIndex]?.text || "Split-Unit Aircon",
+      step,
+      stepIndex: stepNum,
+      totalSteps: steps.length,
+      partName: PART_NAMES[step?.part] || step?.part || "Indoor Unit",
+      svgCaption: visual.caption,
+      refImageSrc: step?.refImage || PART_REF_IMAGES[step?.part]?.src || "",
+      refCaption: step?.refCaption || PART_REF_IMAGES[step?.part]?.caption || ""
+    };
+  }
+
+  function updateVerifyAllBtnLabel() {
+    if (!verifyAllStepsBtn) return;
+    let verified = 0;
+    let done = 0;
+    let flagged = 0;
+    for (let i = 1; i <= steps.length; i++) {
+      const v = stepVerifications.get(i);
+      if (v && v.status) {
+        done++;
+        if (v.status === "verified") verified++;
+        if (v.status === "flagged") flagged++;
+      }
+    }
+    if (done === 0) {
+      verifyAllStepsBtn.textContent = "🛡️ Verify All";
+      verifyAllStepsBtn.classList.remove("active");
+    } else if (done === steps.length) {
+      verifyAllStepsBtn.textContent =
+        flagged > 0
+          ? `🚫 ${verified}/${steps.length} Verified`
+          : verified === steps.length
+            ? `✅ ${verified}/${steps.length} Verified`
+            : `⚠️ ${verified}/${steps.length} Verified`;
+      verifyAllStepsBtn.classList.add("active");
+    } else {
+      verifyAllStepsBtn.textContent = `🛡️ Verified ${done}/${steps.length}`;
+    }
+  }
+
+  function renderAccuracyGateHtml(stepNum) {
+    const apiKey = localStorage.getItem(STORAGE_KEY);
+    if (!apiKey) {
+      return `<div id="stepAccuracyGate" class="accuracy-gate accuracy-gate-idle">
+        <button type="button" class="accuracy-gate-btn" data-action="open-key">
+          <span>🛡️ Accuracy Gate (Decisions API)</span>
+          <span class="accuracy-gate-hint">Add Gemini API key to verify</span>
+        </button>
+      </div>`;
+    }
+
+    const state = stepVerifications.get(stepNum) || getCachedVerification(buildVerifyPayload(stepNum));
+    if (!state || state.loading) {
+      return `<div id="stepAccuracyGate" class="accuracy-gate accuracy-gate-loading">
+        <div class="accuracy-gate-btn" style="cursor:default;">
+          <span>⏳ Checking step accuracy (Gemini Decisions API)...</span>
+          <span class="accuracy-gate-hint">5 elements</span>
+        </div>
+      </div>`;
+    }
+
+    if (state.error) {
+      return `<div id="stepAccuracyGate" class="accuracy-gate accuracy-gate-warning">
+        <button type="button" class="accuracy-gate-btn" data-action="retry-verify">
+          <span>⚠️ Accuracy check failed: ${escapeHtml(state.error)}</span>
+          <span class="accuracy-gate-hint">Click to retry</span>
+        </button>
+      </div>`;
+    }
+
+    const pct = typeof state.avgProb === "number" ? `${Math.round(state.avgProb * 100)}%` : "";
+    const statusMap = {
+      verified: { cls: "accuracy-gate-verified", label: `✅ Decisions API Verified${pct ? ` (${pct})` : ""}` },
+      warning: { cls: "accuracy-gate-warning", label: `⚠️ Minor Mismatch Detected${pct ? ` (${pct})` : ""}` },
+      flagged: { cls: "accuracy-gate-flagged", label: `🚫 Accuracy / Safety Flag${pct ? ` (${pct})` : ""}` }
+    };
+    const meta = statusMap[state.status] || statusMap.warning;
+    const checksHtml = (state.checks || [])
+      .map((c) => {
+        const pStr = typeof c.prob === "number" ? `${Math.round(c.prob * 100)}%` : "—";
+        return `<div class="accuracy-check-item ${c.passed ? "accuracy-check-pass" : "accuracy-check-fail"}">
+          <span>${c.passed ? "✓" : "✕"} ${escapeHtml(c.label)}</span>
+          <span class="accuracy-check-score">${pStr}</span>
+        </div>`;
+      })
+      .join("");
+
+    const openAttr = state.status === "flagged" || state.status === "warning" ? " open" : "";
+    return `<details id="stepAccuracyGate" class="accuracy-gate ${meta.cls}"${openAttr}>
+      <summary>
+        <span>${meta.label}</span>
+        <span class="accuracy-gate-hint">${state.hasRefImage ? "Multimodal · " : ""}Details ▾</span>
+      </summary>
+      <div class="accuracy-checks">${checksHtml}</div>
+    </details>`;
+  }
+
+  function bindAccuracyGateEvents(stepNum) {
+    const gate = document.getElementById("stepAccuracyGate");
+    if (!gate) return;
+    gate.querySelector('[data-action="open-key"]')?.addEventListener("click", () => openModal());
+    gate.querySelector('[data-action="retry-verify"]')?.addEventListener("click", () => {
+      stepVerifications.delete(stepNum);
+      verifySingleStep(stepNum);
+    });
+  }
+
+  function refreshActiveStepGate(stepNum) {
+    if (currentStepIdx !== stepNum) return;
+    const existing = document.getElementById("stepAccuracyGate");
+    if (!existing) return;
+    const wrapper = document.createElement("div");
+    wrapper.innerHTML = renderAccuracyGateHtml(stepNum);
+    existing.replaceWith(wrapper.firstElementChild);
+    bindAccuracyGateEvents(stepNum);
+  }
+
+  async function verifySingleStep(stepNum) {
+    const apiKey = localStorage.getItem(STORAGE_KEY);
+    if (!apiKey || stepNum < 1 || stepNum > steps.length) return;
+
+    const payload = buildVerifyPayload(stepNum);
+    const cached = getCachedVerification(payload);
+    if (cached) {
+      stepVerifications.set(stepNum, cached);
+      renderHorizontalTimeline();
+      updateVerifyAllBtnLabel();
+      refreshActiveStepGate(stepNum);
+      return;
+    }
+
+    const prev = stepVerifications.get(stepNum);
+    if (prev?.loading) return;
+
+    stepVerifications.set(stepNum, { loading: true });
+    refreshActiveStepGate(stepNum);
+
+    try {
+      const result = await verifyStepAccuracy({ apiKey, ...payload });
+      stepVerifications.set(stepNum, result);
+    } catch (err) {
+      stepVerifications.set(stepNum, { error: err.message || "Request failed" });
+    }
+
+    renderHorizontalTimeline();
+    updateVerifyAllBtnLabel();
+    refreshActiveStepGate(stepNum);
+  }
+
+  if (verifyAllStepsBtn) {
+    verifyAllStepsBtn.onclick = async () => {
+      const apiKey = localStorage.getItem(STORAGE_KEY);
+      if (!apiKey) {
+        openModal();
+        return;
+      }
+      verifyAllStepsBtn.disabled = true;
+      verifyAllStepsBtn.textContent = `⏳ Verifying ${steps.length} steps...`;
+      await Promise.allSettled(steps.map((_, idx) => verifySingleStep(idx + 1)));
+      verifyAllStepsBtn.disabled = false;
+      updateVerifyAllBtnLabel();
+    };
+  }
+
   function renderHorizontalTimeline() {
     horizontalTimeline.innerHTML = "";
     const labels = ["Prep", ...steps.map((_, i) => `Step ${i + 1}`)];
@@ -901,7 +1114,9 @@ function renderResult(data) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "ht-node" + (i === currentStepIdx ? " active" : i < currentStepIdx ? " done" : "");
-      btn.textContent = i < currentStepIdx ? `✓ ${lbl}` : lbl;
+      const v = i > 0 ? stepVerifications.get(i) : null;
+      const dotHtml = v?.status ? `<span class="ht-acc-dot ht-acc-${v.status}" title="Decisions API: ${v.status}"></span>` : "";
+      btn.innerHTML = `${i < currentStepIdx ? "✓ " : ""}${lbl}${dotHtml}`;
       btn.addEventListener("click", () => goToStep(i));
       horizontalTimeline.appendChild(btn);
     });
@@ -941,45 +1156,6 @@ function renderResult(data) {
         : "";
     const visual = STEP_VISUALS[step.part] || STEP_VISUALS.chassis;
 
-    const PART_REF_IMAGES = {
-      isolator: {
-        src: "img/ref-isolator-off.jpg",
-        caption: "20A DP Aircon wall isolator switch flipped OFF with indicator light completely dark."
-      },
-      panel: {
-        src: "img/ref-panel-lift.jpg",
-        caption: "Lift the front cover evenly from both bottom edges until the hinges latch open."
-      },
-      filters: {
-        src: "img/ref-filters-slide.jpg",
-        caption: "Grip both bottom tabs and slide the curved mesh filter downward and forward out of its track."
-      },
-      coils: {
-        src: "img/ref-coils-fins.jpg",
-        caption: "Silver aluminum evaporator fins behind the filters—inspect for heavy dust or ice without touching bare fins."
-      },
-      drain_tray: {
-        src: "img/ref-drain-tray-algae.jpg",
-        caption: "Example of standing water and jelly-like algae/biofilm clogging the condensate drain tray beneath the evaporator coils."
-      },
-      drain_pipe: {
-        src: "img/ref-drain-vacuum.jpg",
-        caption: "Wrap a damp microfiber rag tightly around a wet/dry vacuum nozzle to seal it over the PVC drain pipe outlet."
-      },
-      louver: {
-        src: "img/ref-louver-vane.jpg",
-        caption: "Check that the horizontal airflow louver vane parks cleanly and clicks firmly into its pivot clasp."
-      },
-      pcb: {
-        src: "img/ref-pcb-led.jpg",
-        caption: "Point the remote at the right-side IR receiver and observe the green Operation LED blink pattern."
-      },
-      chassis: {
-        src: "img/ref-chassis-towel.jpg",
-        caption: "Place a dry microfiber towel and small bucket directly beneath the indoor unit before opening the panel."
-      }
-    };
-
     const refSrc = step.refImage || PART_REF_IMAGES[step.part]?.src;
     const refCap = step.refCaption || PART_REF_IMAGES[step.part]?.caption;
 
@@ -999,7 +1175,13 @@ function renderResult(data) {
       <div class="step-visual-cue">${visual.svg}<div class="step-visual-caption">${escapeHtml(visual.caption)}</div></div>
       ${step.safetyPrecaution ? `<div class="step-safety">⚠️ <strong>Safety:</strong> ${escapeHtml(step.safetyPrecaution)}</div>` : ""}
       ${step.tip ? `<div class="step-tip">💡 Tip: ${escapeHtml(step.tip)}</div>` : ""}
+      ${renderAccuracyGateHtml(currentStepIdx)}
     `;
+
+    bindAccuracyGateEvents(currentStepIdx);
+    if (localStorage.getItem(STORAGE_KEY) && !stepVerifications.get(currentStepIdx)?.status) {
+      verifySingleStep(currentStepIdx);
+    }
 
     const stepSpeech = [
       `Step ${currentStepIdx} of ${steps.length}: ${step.title}.`,
@@ -1022,6 +1204,15 @@ function renderResult(data) {
     prevStepBtn.textContent = currentStepIdx === 1 ? "← Prep" : "← Previous";
     nextStepBtn.textContent = currentStepIdx === steps.length ? "✓ Done (Back to Prep)" : "Next Step →";
   }
+
+  onApiKeySaved = () => {
+    if (currentStepIdx >= 1) {
+      refreshActiveStepGate(currentStepIdx);
+      verifySingleStep(currentStepIdx);
+    }
+  };
+
+  updateVerifyAllBtnLabel();
 
   startRepairBtn.onclick = () => goToStep(1);
   prevStepBtn.onclick = () => goToStep(currentStepIdx - 1);

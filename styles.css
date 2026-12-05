@@ -1144,3 +1144,138 @@ body {
   color: var(--muted);
   padding: 6px 10px;
 }
+
+/* Gemini Decisions API Accuracy Gate */
+.accuracy-gate {
+  margin-top: 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: rgba(15, 23, 42, 0.7);
+  font-size: 0.78rem;
+  overflow: hidden;
+}
+
+.accuracy-gate summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 7px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+  user-select: none;
+}
+
+.accuracy-gate summary::-webkit-details-marker {
+  display: none;
+}
+
+.accuracy-gate-idle {
+  border-color: rgba(148, 163, 184, 0.3);
+  color: var(--muted);
+}
+
+.accuracy-gate-loading {
+  border-color: rgba(56, 189, 248, 0.35);
+  color: #bae6fd;
+}
+
+.accuracy-gate-verified {
+  border-color: rgba(34, 197, 94, 0.4);
+  background: rgba(34, 197, 94, 0.08);
+  color: #86efac;
+}
+
+.accuracy-gate-warning {
+  border-color: rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.09);
+  color: #fde68a;
+}
+
+.accuracy-gate-flagged {
+  border-color: rgba(239, 68, 68, 0.5);
+  background: rgba(239, 68, 68, 0.1);
+  color: #fecaca;
+}
+
+.accuracy-gate-hint {
+  font-size: 0.7rem;
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+.accuracy-checks {
+  padding: 8px 10px 10px;
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 6px;
+}
+
+.accuracy-check-item {
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 7px;
+  padding: 5px 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  font-size: 0.73rem;
+}
+
+.accuracy-check-pass {
+  border-color: rgba(34, 197, 94, 0.3);
+}
+
+.accuracy-check-fail {
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fecaca;
+}
+
+.accuracy-check-score {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.accuracy-gate-btn {
+  width: 100%;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  padding: 7px 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.accuracy-gate-btn:hover {
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.ht-acc-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-left: 5px;
+  vertical-align: middle;
+}
+
+.ht-acc-verified {
+  background: #22c55e;
+}
+
+.ht-acc-warning {
+  background: #f59e0b;
+}
+
+.ht-acc-flagged {
+  background: #ef4444;
+}

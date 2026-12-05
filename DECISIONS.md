@@ -80,3 +80,11 @@ Track key product, UX, and technical decisions made during **JustBuildLah** so b
 - **Context:** Inaccurate visuals (wrong brand photo, uncalibrated hotspot circles, or 3D animations moving parts in the wrong direction such as filters sliding upward instead of downward) actively mislead users during DIY maintenance and undermine trust.
 - **Decision:** Enforce a strict accuracy standard across the repo (`AGENTS.md` Rule #6): reference images must match the exact model, hotspot coordinates must be visually verified on the image, 3D animations and SVG cues must match real physical removal/assembly directions, and error codes must be verified against official manufacturer tables or flagged as unverified.
 - **Consequences / Next Steps:** Any new appliance or model added to the repo must pass a visual & motion accuracy check before being merged to `main`.
+
+## ADR-009: Gemini Decisions API (`gemini-decision-1`) Multimodal Per-Step Accuracy Gate
+- **Date:** 2026-12-05 14:15
+- **Author(s):** Team FixLah
+- **Status:** Accepted
+- **Context:** To enforce ADR-008 dynamically on both AI-generated diagnoses and preset repair guides, we need a fast, calibrated, zero-output-token check that verifies every element of each repair step (instruction text, mapped `part`, 3D schematic motion, close-up reference photo, 2D SVG cue caption, and homeowner DIY safety).
+- **Decision:** Add `decisionVerifier.js` calling `POST https://generativelanguage.googleapis.com/v1beta/decisions` with `model: "gemini-decision-1"` and multimodal input (step text + 3D motion spec + base64 close-up reference photo). Evaluate 5 calibrated `noul` checks (`part_match`, `motion_accurate`, `photo_matches_step`, `svg_caption_accurate`, `homeowner_safe`) plus an `overall_accuracy` `score` rubric in a single pass, with in-memory caching, per-step collapsible accuracy badges, and a `Verify All` batch action that puts green/amber/red status dots on the horizontal timeline.
+- **Consequences / Next Steps:** Works automatically when a Gemini API key is configured in `localStorage`, and degrades gracefully to a prompt pill in offline demo mode without blocking the user.
