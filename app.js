@@ -136,9 +136,9 @@ const DEMO_RESULTS = {
         part: "drain_pipe"
       },
       {
-        title: "Flush and test",
-        detail: "Slowly pour a cup of warm water into the indoor drain tray and verify it drains smoothly out the pipe. Reinstall dry filters, close panel, and power on.",
-        safetyPrecaution: "Make sure your hands and the exterior casing are dry before flipping the isolator switch back on.",
+        title: "Test drain flow gently & reassemble",
+        detail: "With power still OFF, slowly pour at most half a cup of lukewarm water onto the left/center of the drain tray (away from the right-side PCB) and verify it exits the drain pipe. Reinstall dry filters, close the panel, and power on.",
+        safetyPrecaution: "Stop pouring immediately if water backs up. Keep water strictly away from the right-side PCB, and ensure hands and casing are completely dry before switching the isolator back on.",
         tip: "Run on Cool mode for 15 minutes to confirm no more dripping.",
         part: "panel"
       }
@@ -451,6 +451,10 @@ User-selected symptoms: ${symptomsText}
 User notes / model: ${notesText}
 
 Use "Call a Pro" for any refrigerant, compressor, outdoor-unit internal, or live-electrical work.
+STRICT SAFETY GUARDRAILS:
+- NEVER instruct the user to unscrew electrical/PCB covers, touch wiring, open the outdoor condenser unit, handle refrigerant pipes, or use chemical coil-cleaning sprays.
+- Always instruct switching OFF the dedicated wall isolator switch before opening the front cover or touching any internal part.
+- Keep DIY steps strictly limited to homeowner-safe actions (isolator reset, remote settings, mesh filter washing under 50°C, visual inspection, and external drain-hose vacuuming with a wet/dry vacuum).
 
 Return ONLY valid JSON matching this exact schema:
 {

@@ -1,20 +1,20 @@
 // Real-photo guide: circles the part on a CC BY-SA photo of a wall split unit.
 // x/y are percentages of the image. hidden = the part sits behind the cover.
 export const PHOTO = {
-  src: "img/split-unit-mhi.jpg",
-  credit: 'Photo: Dinkun Chen (Mitsubishi Heavy Industries), <a href="https://commons.wikimedia.org/wiki/File:MITSUBISHI_HEAVY_INDUSTRIES_AIR_CONDITIONER_INDOOR_UNIT_SRK285CENF_W.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>'
+  src: "img/starmex-ref.jpg",
+  credit: "Reference illustration: Mitsubishi Electric Starmex wall-mounted split unit (AI-generated schematic reference)"
 };
 
 export const HOTSPOTS = {
-  panel:      { x: 47, y: 30, r: 16, note: "Front panel: lift it from the bottom edge until it clicks open." },
-  filters:    { x: 47, y: 30, r: 14, hidden: true, note: "The mesh filters sit right behind the front panel." },
-  coils:      { x: 47, y: 40, r: 14, hidden: true, note: "The evaporator coils sit behind the filters." },
-  drain_tray: { x: 50, y: 78, r: 12, hidden: true, note: "The drain tray sits inside, along the bottom, below the coils." },
-  louver:     { x: 49, y: 66, r: 12, note: "Air louver: the flap where cold air comes out." },
-  pcb:        { x: 81, y: 47, r: 6,  note: "LED display. The control board (PCB) sits behind the right side." },
-  drain_pipe: { x: 12, y: 93, r: 7,  note: "Drain hose: it leaves the unit at the bottom and runs outside or to a drain." },
-  chassis:    { x: 50, y: 50, r: 34, note: "The whole indoor unit." },
-  isolator:   { none: true, note: "The isolator switch is on the wall near the unit, not on the aircon itself. Look for a switch with a red or white rocker." }
+  panel:      { x: 50, y: 38, r: 16, note: "Front panel: lift from the bottom-left and bottom-right edges until it clicks open." },
+  filters:    { x: 50, y: 38, r: 14, hidden: true, note: "Dual Nano-Platinum mesh filters sit directly behind the front panel." },
+  coils:      { x: 47, y: 44, r: 13, hidden: true, note: "Evaporator coils sit behind the mesh filters—do not bend or touch the sharp aluminum fins." },
+  drain_tray: { x: 47, y: 57, r: 10, hidden: true, note: "Condensate drain tray sits inside along the bottom, below the coils." },
+  louver:     { x: 47, y: 57, r: 11, note: "Easy-Clean horizontal vanes: ensure they click firmly back into place after cleaning." },
+  pcb:        { x: 74.5, y: 57, r: 6, note: "Operation LEDs & control board (PCB) sit on the right side—keep water strictly away." },
+  drain_pipe: { x: 74.5, y: 74, r: 7, note: "Drain pipe / trunking exits the bottom-right and runs to the floor drain or outdoor ledge." },
+  chassis:    { x: 50, y: 45, r: 30, note: "The full indoor split-unit." },
+  isolator:   { none: true, note: "The 20A isolator switch is on the wall near the unit, not on the aircon itself. Switch it OFF before opening the cover." }
 };
 
 export function showPhotoPart(container, part) {
