@@ -22,7 +22,43 @@ const startRepairBtn = document.getElementById("startRepairBtn");
 const toScreen2Btn = document.getElementById("toScreen2Btn");
 const backToScreen1Btn = document.getElementById("backToScreen1Btn");
 const backToScreen2Btn = document.getElementById("backToScreen2Btn");
+const voiceToggleBtn = document.getElementById("voiceToggleBtn");
 const wizStep3 = document.getElementById("wizStep3");
+
+let voiceEnabled = false;
+let currentNarrationText = "";
+
+function stopSpeaking() {
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+}
+
+function speakText(text) {
+  currentNarrationText = text || "";
+  if (!voiceEnabled || !text || !("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.rate = 1.0;
+  utter.pitch = 1.0;
+  const voices = window.speechSynthesis.getVoices();
+  const preferred =
+    voices.find((v) => /Samantha|Google US English|Google UK English|Daniel/i.test(v.name)) ||
+    voices.find((v) => v.lang?.startsWith("en"));
+  if (preferred) utter.voice = preferred;
+  window.speechSynthesis.speak(utter);
+}
+
+voiceToggleBtn?.addEventListener("click", () => {
+  voiceEnabled = !voiceEnabled;
+  voiceToggleBtn.textContent = voiceEnabled ? "🔊 Voice: On" : "🔇 Voice: Off";
+  voiceToggleBtn.classList.toggle("active", voiceEnabled);
+  if (voiceEnabled) {
+    speakText(currentNarrationText);
+  } else {
+    stopSpeaking();
+  }
+});
 const prepView = document.getElementById("prepView");
 const activeStepView = document.getElementById("activeStepView");
 const horizontalTimeline = document.getElementById("horizontalTimeline");
@@ -35,6 +71,7 @@ let currentStepIdx = 0; // 0 = Prep, 1..N = Repair steps
 let currentStepsData = [];
 
 function showScreen(num) {
+  if (num !== 3) stopSpeaking();
   [1, 2, 3].forEach((n) => {
     document.getElementById(`screen${n}`)?.classList.toggle("hidden", n !== num);
   });
@@ -805,6 +842,8 @@ function renderResult(data) {
     if (currentStepIdx === 0) {
       prepView.classList.remove("hidden");
       activeStepView.classList.add("hidden");
+      const prepSpeech = `Prep and safety overview. ${data.title || ""}. ${data.riskReason || ""} Review the safety warnings and tools needed, then tap Start Guided Repair when ready.`;
+      speakText(prepSpeech);
       return;
     }
 
@@ -839,7 +878,7 @@ function renderResult(data) {
       : "";
 
     focusedStepCard.innerHTML = `
-      <div class="focused-step-kicker">Step ${currentStepIdx} of ${steps.length}</div>
+      <div class="focused-step-kicker">Step ${currentStepIdx} of ${steps.length} <button type="button" id="replayStepAudioBtn" class="btn-mini" style="margin-left:8px;">🔊 Read Aloud</button></div>
       <div class="focused-step-title">${escapeHtml(step.title)}${partBadge}</div>
       <div class="step-detail">${escapeHtml(step.detail)}</div>
       ${refImgHtml}
@@ -847,6 +886,23 @@ function renderResult(data) {
       ${step.safetyPrecaution ? `<div class="step-safety">⚠️ <strong>Safety:</strong> ${escapeHtml(step.safetyPrecaution)}</div>` : ""}
       ${step.tip ? `<div class="step-tip">💡 Tip: ${escapeHtml(step.tip)}</div>` : ""}
     `;
+
+    const stepSpeech = [
+      `Step ${currentStepIdx} of ${steps.length}: ${step.title}.`,
+      step.detail,
+      step.safetyPrecaution ? `Safety warning: ${step.safetyPrecaution}` : ""
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+    speakText(stepSpeech);
+
+    document.getElementById("replayStepAudioBtn")?.addEventListener("click", () => {
+      voiceEnabled = true;
+      voiceToggleBtn.textContent = "🔊 Voice: On";
+      voiceToggleBtn.classList.add("active");
+      speakText(stepSpeech);
+    });
 
     stepCounterText.textContent = `Step ${currentStepIdx} of ${steps.length}`;
     prevStepBtn.textContent = currentStepIdx === 1 ? "← Prep" : "← Previous";
