@@ -859,9 +859,17 @@ function renderResult(data) {
         src: "img/ref-isolator-off.jpg",
         caption: "20A DP Aircon wall isolator switch flipped OFF with indicator light completely dark."
       },
+      panel: {
+        src: "img/ref-panel-lift.jpg",
+        caption: "Lift the front cover evenly from both bottom edges until the hinges latch open."
+      },
       filters: {
         src: "img/ref-filters-slide.jpg",
         caption: "Grip both bottom tabs and slide the curved mesh filter downward and forward out of its track."
+      },
+      coils: {
+        src: "img/ref-coils-fins.jpg",
+        caption: "Silver aluminum evaporator fins behind the filters—inspect for heavy dust or ice without touching bare fins."
       },
       drain_tray: {
         src: "img/ref-drain-tray-algae.jpg",
@@ -870,6 +878,18 @@ function renderResult(data) {
       drain_pipe: {
         src: "img/ref-drain-vacuum.jpg",
         caption: "Wrap a damp microfiber rag tightly around a wet/dry vacuum nozzle to seal it over the PVC drain pipe outlet."
+      },
+      louver: {
+        src: "img/ref-louver-vane.jpg",
+        caption: "Check that the horizontal airflow louver vane parks cleanly and clicks firmly into its pivot clasp."
+      },
+      pcb: {
+        src: "img/ref-pcb-led.jpg",
+        caption: "Point the remote at the right-side IR receiver and observe the green Operation LED blink pattern."
+      },
+      chassis: {
+        src: "img/ref-chassis-towel.jpg",
+        caption: "Place a dry microfiber towel and small bucket directly beneath the indoor unit before opening the panel."
       }
     };
 
