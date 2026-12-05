@@ -1,8 +1,8 @@
 // Real-photo guide: circles the part on a CC BY-SA photo of a wall split unit.
 // x/y are percentages of the image. hidden = the part sits behind the cover.
 export const PHOTO = {
-  src: "img/split-unit-panasonic.jpg",
-  credit: 'Photo: Dinkun Chen, <a href="https://commons.wikimedia.org/wiki/File:Panasonic_AIR_CONDITIONER_INDOOR_UNIT_CS-C10KJ2_(2).jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>'
+  src: "img/split-unit-mhi.jpg",
+  credit: 'Photo: Dinkun Chen (Mitsubishi Heavy Industries), <a href="https://commons.wikimedia.org/wiki/File:MITSUBISHI_HEAVY_INDUSTRIES_AIR_CONDITIONER_INDOOR_UNIT_SRK285CENF_W.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>'
 };
 
 export const HOTSPOTS = {
