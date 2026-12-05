@@ -40,3 +40,11 @@ Track key product, UX, and technical decisions made during **JustBuildLah** so b
 - **Context:** Text-only repair steps are harder to follow; a 3D schematic makes the DIY maintenance simulator much clearer and more engaging.
 - **Decision:** Embed a procedural Three.js (`esm.sh/three`) 3D Split-Unit Aircon model in `schematic3d.js` with named parts (`isolator`, `panel`, `filters`, `coils`, `drain_tray`, `drain_pipe`, `louver`, `pcb`, `chassis`). Each checklist step carries a `part` tag so clicking a step highlights the component, opens the cover, or slides out the filters automatically.
 - **Consequences / Next Steps:** No external `.glb` assets needed for the MVP; easy to swap in higher-detail GLTF/GLB models later if desired.
+
+## ADR-004: Tool Purchase Links & Step-Specific Safety Precautions
+- **Date:** 2026-12-05 11:52
+- **Author(s):** Team FixLah
+- **Status:** Accepted
+- **Context:** Users need to know not just what tools are required, but where to quickly buy them, and they need safety warnings attached directly to the specific step where a hazard occurs (electrical, sharp fins, wet/dry vacuum, ladder).
+- **Decision:** Extend the Gemini JSON schema and UI so each tool in `toolsNeeded` renders with direct Shopee SG and Amazon SG search links, and each step in `steps` includes a `safetyPrecaution` callout displayed inline.
+- **Consequences / Next Steps:** Search URLs guarantee zero broken links without needing a product database; can later be upgraded to curated/affiliate product links.

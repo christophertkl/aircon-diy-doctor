@@ -394,8 +394,40 @@ body {
   background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 5px 10px;
+  padding: 6px 10px;
   font-size: 0.82rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tool-buy-links {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.tool-buy-link {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+  background: rgba(56, 189, 248, 0.12);
+  padding: 2px 6px;
+  border-radius: 5px;
+}
+
+.tool-buy-link:hover {
+  background: rgba(56, 189, 248, 0.25);
+}
+
+.step-safety {
+  margin-top: 6px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  font-size: 0.8rem;
+  color: #fde68a;
 }
 
 .steps-header {

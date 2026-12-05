@@ -95,30 +95,35 @@ const DEMO_RESULTS = {
       {
         title: "Power off at the isolator switch",
         detail: "Turn off the aircon using the remote, then flip the dedicated wall isolator switch off.",
+        safetyPrecaution: "Verify the indoor unit LED is completely off before touching any panel or internal part.",
         tip: "Never work on the indoor unit with power still connected.",
         part: "isolator"
       },
       {
         title: "Open front panel and remove air filters",
         detail: "Lift the front cover from the bottom edges until it clicks open. Slide out both mesh filters.",
+        safetyPrecaution: "Use a stable step stool—never stand on a rolling chair or wet floor.",
         tip: "Wash the filters under running water and let them air-dry while you work.",
         part: "filters"
       },
       {
         title: "Inspect the drain tray under the evaporator coils",
         detail: "Use a flashlight to check for standing water or jelly-like algae buildup in the tray beneath the metal fins.",
+        safetyPrecaution: "Avoid touching the sharp aluminum evaporator fins and keep water away from the right-side PCB.",
         tip: "Soak up excess water gently with a towel.",
         part: "drain_tray"
       },
       {
         title: "Clear the drain pipe outlet",
         detail: "Locate the drain hose exit (usually in the bathroom or outdoor ledge). Use a wet/dry vacuum for 15–20 seconds on the pipe end to suck out the blockage.",
+        safetyPrecaution: "Only use a wet/dry rated vacuum—standard dry vacuums can short-circuit if they suck in water.",
         tip: "Wrap a rag around the vacuum nozzle to create a tight seal.",
         part: "drain_pipe"
       },
       {
         title: "Flush and test",
         detail: "Slowly pour a cup of warm water into the indoor drain tray and verify it drains smoothly out the pipe. Reinstall dry filters, close panel, and power on.",
+        safetyPrecaution: "Make sure your hands and the exterior casing are dry before flipping the isolator switch back on.",
         tip: "Run on Cool mode for 15 minutes to confirm no more dripping.",
         part: "panel"
       }
@@ -393,11 +398,17 @@ Return ONLY valid JSON matching this exact schema:
   "difficulty": "Easy" | "Medium" | "Hard",
   "confidence": "High" | "Medium" | "Low",
   "safetyWarnings": ["string"],
-  "toolsNeeded": ["string"],
+  "toolsNeeded": [
+    {
+      "name": "string (tool or supply name)",
+      "searchQuery": "string (concise product search query for buying it online)"
+    }
+  ],
   "steps": [
     {
       "title": "string (short imperative step title)",
       "detail": "string (clear actionable instruction)",
+      "safetyPrecaution": "string (specific safety precaution for THIS step, e.g., electrical, sharp fins, ladder, or water hazard)",
       "tip": "string (optional helpful pro-tip)",
       "part": "isolator" | "panel" | "filters" | "coils" | "drain_tray" | "drain_pipe" | "louver" | "pcb" | "chassis"
     }
@@ -480,9 +491,17 @@ function renderResult(data) {
   const toolsList = document.getElementById("toolsList");
   toolsList.innerHTML = "";
   (data.toolsNeeded || []).forEach((t) => {
+    const name = typeof t === "string" ? t : t.name;
+    const query = encodeURIComponent(typeof t === "string" ? t : t.searchQuery || t.name);
     const span = document.createElement("span");
     span.className = "tool-pill";
-    span.textContent = t;
+    span.innerHTML = `
+      <span>${escapeHtml(name)}</span>
+      <span class="tool-buy-links">
+        <a class="tool-buy-link" href="https://shopee.sg/search?keyword=${query}" target="_blank" rel="noopener">Shopee</a>
+        <a class="tool-buy-link" href="https://www.amazon.sg/s?k=${query}" target="_blank" rel="noopener">Amazon</a>
+      </span>
+    `;
     toolsList.appendChild(span);
   });
 
@@ -529,6 +548,7 @@ function renderResult(data) {
     content.innerHTML = `
       <div class="step-title">${idx + 1}. ${escapeHtml(step.title)}${partBadge}</div>
       <div class="step-detail">${escapeHtml(step.detail)}</div>
+      ${step.safetyPrecaution ? `<div class="step-safety">⚠️ <strong>Safety:</strong> ${escapeHtml(step.safetyPrecaution)}</div>` : ""}
       ${step.tip ? `<div class="step-tip">💡 Tip: ${escapeHtml(step.tip)}</div>` : ""}
     `;
 
