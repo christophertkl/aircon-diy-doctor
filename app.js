@@ -23,6 +23,7 @@ const startRepairBtn = document.getElementById("startRepairBtn");
 const toScreen2Btn = document.getElementById("toScreen2Btn");
 const backToScreen1Btn = document.getElementById("backToScreen1Btn");
 const backToScreen2Btn = document.getElementById("backToScreen2Btn");
+const brandHomeBtn = document.getElementById("brandHomeBtn");
 const verifyAllStepsBtn = document.getElementById("verifyAllStepsBtn");
 const voiceToggleBtn = document.getElementById("voiceToggleBtn");
 const wizStep3 = document.getElementById("wizStep3");
@@ -182,6 +183,10 @@ document.querySelectorAll(".wiz-step").forEach((btn) => {
 toScreen2Btn?.addEventListener("click", () => showScreen(2));
 backToScreen1Btn?.addEventListener("click", () => showScreen(1));
 backToScreen2Btn?.addEventListener("click", () => showScreen(2));
+brandHomeBtn?.addEventListener("click", () => {
+  hideError();
+  showScreen(1);
+});
 
 primaryModelSelect?.addEventListener("change", () => {
   const val = primaryModelSelect.value;
