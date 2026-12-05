@@ -444,12 +444,29 @@ clearMediaBtn.addEventListener("click", (e) => {
   dropzoneEmpty.classList.remove("hidden");
 });
 
-// Demo buttons
+// Demo buttons (model-aware for accuracy)
 document.querySelectorAll(".btn-demo").forEach((btn) => {
   btn.addEventListener("click", () => {
     hideError();
     const demoKey = btn.dataset.demo;
-    renderResult(DEMO_RESULTS[demoKey]);
+    const base = structuredClone(DEMO_RESULTS[demoKey]);
+    const selected = primaryModelSelect?.value || "mitsubishi-starmex";
+
+    if (demoKey === "blink" && selected === "mitsubishi-starmex") {
+      base.appliance = "Mitsubishi Electric Starmex (MSXY-FN/FP)";
+      base.brand = "Mitsubishi Electric";
+      base.steps[0] = {
+        title: "Check that the Easy-Clean horizontal vane is firmly clicked shut",
+        detail: "On Mitsubishi Starmex units, a loose or unseated horizontal vane triggers a safety lockout and blinking green Operation LED. Gently push the vane clasps until they click.",
+        safetyPrecaution: "Switch off the wall isolator before adjusting the vane clasps.",
+        tip: "Also count the number of blinks between 2.5-second pauses (or press the remote's CHECK button) to record the fault code.",
+        part: "louver"
+      };
+    } else if (demoKey === "blink" && selected === "daikin-ismileeco") {
+      base.appliance = "Daikin iSmileEco (CTKM25/35)";
+      base.brand = "Daikin";
+    }
+    renderResult(base);
   });
 });
 
@@ -515,7 +532,9 @@ User-selected symptoms: ${symptomsText}
 User notes / model: ${notesText}
 
 Use "Call a Pro" for any refrigerant, compressor, outdoor-unit internal, or live-electrical work.
-STRICT SAFETY GUARDRAILS:
+STRICT SAFETY & ACCURACY GUARDRAILS:
+- ACCURACY FIRST: Never guess or fabricate a brand, model, or error code if it is not clearly legible in the photo/video or stated by the user—leave "brand" or "errorCode" empty ("") and set "confidence" to "Low", asking the user for a clearer close-up.
+- Never invent an error-code definition from memory; if unsure, say so explicitly and advise checking the official model manual.
 - NEVER instruct the user to unscrew electrical/PCB covers, touch wiring, open the outdoor condenser unit, handle refrigerant pipes, or use chemical coil-cleaning sprays.
 - Always instruct switching OFF the dedicated wall isolator switch before opening the front cover or touching any internal part.
 - Keep DIY steps strictly limited to homeowner-safe actions (isolator reset, remote settings, mesh filter washing under 50°C, visual inspection, and external drain-hose vacuuming with a wet/dry vacuum).

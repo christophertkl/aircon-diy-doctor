@@ -49,6 +49,21 @@ export const ERROR_CODE_TABLES = [
       "19-0": "Indoor unit fan error",
       "19-1": "Indoor unit fan error - Low rotation"
     }
+  },
+  {
+    brand: "Daikin",
+    source: "https://www.daikin.com/products/ac/services/",
+    firstAid:
+      "Daikin remote check: hold CANCEL for 5 seconds until '00' appears, then tap CANCEL repeatedly until you hear a long beep. For U0, U4, or L5, switch off at the isolator and contact Daikin service.",
+    codes: {
+      "U0": "Refrigerant shortage / possible gas leak",
+      "U4": "Indoor-to-outdoor communication failure",
+      "A6": "Indoor fan motor fault or lock",
+      "E7": "Outdoor fan motor fault",
+      "L5": "Inverter overcurrent / compressor lock protection",
+      "C4": "Indoor heat exchanger thermistor sensor fault",
+      "C9": "Indoor suction air thermistor sensor fault"
+    }
   }
 ];
 
