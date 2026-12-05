@@ -402,7 +402,88 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
+}
+
+.schematic-wrapper {
+  background: #0b1222;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.schematic-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: rgba(30, 41, 59, 0.75);
+  border-bottom: 1px solid var(--border);
+}
+
+.schematic-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.schematic-btns {
+  display: flex;
+  gap: 6px;
+}
+
+.btn-mini {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 4px 9px;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.btn-mini:hover,
+.btn-mini.active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.schematic-canvas {
+  width: 100%;
+  height: 310px;
+  cursor: grab;
+}
+
+.schematic-canvas:active {
+  cursor: grabbing;
+}
+
+.schematic-hint {
+  font-size: 0.74rem;
+  color: var(--muted);
+  text-align: center;
+  padding: 6px 10px;
+  border-top: 1px solid rgba(38, 50, 72, 0.6);
+}
+
+.step-item.active-step {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+}
+
+.step-part-badge {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  color: var(--accent);
+  vertical-align: middle;
 }
 
 .steps-header h2 {

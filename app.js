@@ -1,4 +1,48 @@
+import { AirconSchematic3D } from "./schematic3d.js";
+
 const STORAGE_KEY = "fixlah_gemini_api_key";
+
+let schematic3d = null;
+const schematicContainer = document.getElementById("schematic3d");
+const schematicPartLabel = document.getElementById("schematicPartLabel");
+const toggleCoverBtn = document.getElementById("toggleCoverBtn");
+const toggleExplodeBtn = document.getElementById("toggleExplodeBtn");
+const resetViewBtn = document.getElementById("resetViewBtn");
+
+function ensureSchematic() {
+  if (!schematic3d && schematicContainer) {
+    schematic3d = new AirconSchematic3D(schematicContainer);
+  }
+  return schematic3d;
+}
+
+toggleCoverBtn.addEventListener("click", () => {
+  const s = ensureSchematic();
+  const open = s.toggleCover();
+  toggleCoverBtn.textContent = open ? "Close Cover" : "Open Cover";
+  toggleCoverBtn.classList.toggle("active", open);
+});
+
+toggleExplodeBtn.addEventListener("click", () => {
+  const s = ensureSchematic();
+  const exp = s.toggleExplode();
+  toggleExplodeBtn.textContent = exp ? "Assemble" : "Explode View";
+  toggleExplodeBtn.classList.toggle("active", exp);
+  if (exp) {
+    toggleCoverBtn.textContent = "Close Cover";
+    toggleCoverBtn.classList.add("active");
+  }
+});
+
+resetViewBtn.addEventListener("click", () => {
+  const s = ensureSchematic();
+  s.resetView();
+  toggleCoverBtn.textContent = "Open Cover";
+  toggleCoverBtn.classList.remove("active");
+  toggleExplodeBtn.textContent = "Explode View";
+  toggleExplodeBtn.classList.remove("active");
+  schematicPartLabel.textContent = "🎯 Full Split-Unit Aircon";
+});
 
 const mediaInput = document.getElementById("mediaInput");
 const dropzone = document.getElementById("dropzone");
@@ -51,27 +95,32 @@ const DEMO_RESULTS = {
       {
         title: "Power off at the isolator switch",
         detail: "Turn off the aircon using the remote, then flip the dedicated wall isolator switch off.",
-        tip: "Never work on the indoor unit with power still connected."
+        tip: "Never work on the indoor unit with power still connected.",
+        part: "isolator"
       },
       {
         title: "Open front panel and remove air filters",
         detail: "Lift the front cover from the bottom edges until it clicks open. Slide out both mesh filters.",
-        tip: "Wash the filters under running water and let them air-dry while you work."
+        tip: "Wash the filters under running water and let them air-dry while you work.",
+        part: "filters"
       },
       {
         title: "Inspect the drain tray under the evaporator coils",
         detail: "Use a flashlight to check for standing water or jelly-like algae buildup in the tray beneath the metal fins.",
-        tip: "Soak up excess water gently with a towel."
+        tip: "Soak up excess water gently with a towel.",
+        part: "drain_tray"
       },
       {
         title: "Clear the drain pipe outlet",
         detail: "Locate the drain hose exit (usually in the bathroom or outdoor ledge). Use a wet/dry vacuum for 15–20 seconds on the pipe end to suck out the blockage.",
-        tip: "Wrap a rag around the vacuum nozzle to create a tight seal."
+        tip: "Wrap a rag around the vacuum nozzle to create a tight seal.",
+        part: "drain_pipe"
       },
       {
         title: "Flush and test",
         detail: "Slowly pour a cup of warm water into the indoor drain tray and verify it drains smoothly out the pipe. Reinstall dry filters, close panel, and power on.",
-        tip: "Run on Cool mode for 15 minutes to confirm no more dripping."
+        tip: "Run on Cool mode for 15 minutes to confirm no more dripping.",
+        part: "panel"
       }
     ],
     whenToCallPro:
@@ -99,22 +148,26 @@ const DEMO_RESULTS = {
       {
         title: "Read the exact error code from the remote",
         detail: "Point the remote at the indoor unit, press and hold the 'Cancel' (Daikin) or 'Check' button for 5 seconds until '00' appears, then tap it repeatedly until you hear a long beep.",
-        tip: "Note down the 2-character code (e.g., U4, A6, E7) shown on the remote."
+        tip: "Note down the 2-character code (e.g., U4, A6, E7) shown on the remote.",
+        part: "pcb"
       },
       {
         title: "Perform a hard power reset",
         detail: "Switch off the wall isolator switch for at least 5 full minutes to discharge the inverter capacitors, then switch it back on.",
-        tip: "This clears temporary voltage-spike faults."
+        tip: "This clears temporary voltage-spike faults.",
+        part: "isolator"
       },
       {
         title: "Clean clogged air filters",
         detail: "Open the front panel, remove the mesh filters, rinse off dust, dry completely, and reinstall.",
-        tip: "Blocked airflow can overheat the indoor fan motor and trigger protection shutdowns."
+        tip: "Blocked airflow can overheat the indoor fan motor and trigger protection shutdowns.",
+        part: "filters"
       },
       {
         title: "Check outdoor unit clearance",
         detail: "Visually inspect the outdoor condenser unit to ensure nothing is blocking the fan or airflow.",
-        tip: "Keep at least 30cm clearance around the outdoor unit."
+        tip: "Keep at least 30cm clearance around the outdoor unit.",
+        part: "chassis"
       }
     ],
     whenToCallPro:
@@ -138,17 +191,20 @@ const DEMO_RESULTS = {
       {
         title: "Verify remote control settings",
         detail: "Check that the remote is set to 'Cool' (snowflake icon), not 'Fan' or 'Dry', and set the temperature to 22°C or lower.",
-        tip: "Wait 3–5 minutes for the outdoor compressor to kick in."
+        tip: "Wait 3–5 minutes for the outdoor compressor to kick in.",
+        part: "louver"
       },
       {
         title: "Clean the indoor mesh filters",
         detail: "Power off, lift the front cover, remove the filters, wash away dust buildup, and dry them before reinserting.",
-        tip: "Clean filters every 2–4 weeks in humid climates."
+        tip: "Clean filters every 2–4 weeks in humid climates.",
+        part: "filters"
       },
       {
-        title: "Listen for the outdoor compressor",
-        detail: "Power back on in Cool mode and check if the outdoor condenser fan starts spinning.",
-        tip: "If the outdoor unit stays completely silent, it may be a capacitor or refrigerant issue."
+        title: "Inspect evaporator coils for frost or heavy dust",
+        detail: "Look behind the filters at the metal fins. If dusty, gently brush vertically; if iced over, leave the unit off to thaw.",
+        tip: "Ice on the coils usually means low refrigerant or severely blocked airflow.",
+        part: "coils"
       }
     ],
     whenToCallPro:
@@ -342,7 +398,8 @@ Return ONLY valid JSON matching this exact schema:
     {
       "title": "string (short imperative step title)",
       "detail": "string (clear actionable instruction)",
-      "tip": "string (optional helpful pro-tip)"
+      "tip": "string (optional helpful pro-tip)",
+      "part": "isolator" | "panel" | "filters" | "coils" | "drain_tray" | "drain_pipe" | "louver" | "pcb" | "chassis"
     }
   ],
   "whenToCallPro": "string (clear criteria for when to stop and call a licensed technician)"
@@ -433,18 +490,44 @@ function renderResult(data) {
   stepsList.innerHTML = "";
   const steps = data.steps || [];
 
+  const PART_NAMES = {
+    isolator: "Isolator Switch",
+    panel: "Front Panel",
+    filters: "Air Filters",
+    coils: "Evaporator Coils",
+    drain_tray: "Drain Tray",
+    drain_pipe: "Drain Pipe",
+    louver: "Air Louver",
+    pcb: "PCB & LED",
+    chassis: "Indoor Unit"
+  };
+
+  resultSection.classList.remove("hidden");
+  const s3d = ensureSchematic();
+  if (steps[0]?.part) {
+    const label = s3d.focusPart(steps[0].part);
+    schematicPartLabel.textContent = `🎯 ${label}`;
+  } else {
+    s3d.resetView();
+  }
+
   steps.forEach((step, idx) => {
     const li = document.createElement("li");
-    li.className = "step-item";
+    li.className = "step-item" + (idx === 0 ? " active-step" : "");
 
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
     checkbox.className = "step-checkbox";
     checkbox.id = `step-${idx}`;
 
+    const partBadge =
+      step.part && PART_NAMES[step.part]
+        ? `<span class="step-part-badge">🧊 ${PART_NAMES[step.part]}</span>`
+        : "";
+
     const content = document.createElement("div");
     content.innerHTML = `
-      <div class="step-title">${idx + 1}. ${escapeHtml(step.title)}</div>
+      <div class="step-title">${idx + 1}. ${escapeHtml(step.title)}${partBadge}</div>
       <div class="step-detail">${escapeHtml(step.detail)}</div>
       ${step.tip ? `<div class="step-tip">💡 Tip: ${escapeHtml(step.tip)}</div>` : ""}
     `;
@@ -452,12 +535,27 @@ function renderResult(data) {
     li.appendChild(checkbox);
     li.appendChild(content);
 
-    li.addEventListener("click", (e) => {
-      if (e.target !== checkbox) {
-        checkbox.checked = !checkbox.checked;
-      }
+    checkbox.addEventListener("change", () => {
       li.classList.toggle("done", checkbox.checked);
       updateProgress();
+    });
+
+    li.addEventListener("click", (e) => {
+      document.querySelectorAll(".step-item").forEach((el) => el.classList.remove("active-step"));
+      li.classList.add("active-step");
+      if (step.part) {
+        const label = s3d.focusPart(step.part);
+        schematicPartLabel.textContent = `🎯 ${label}`;
+        if (s3d.isCoverOpen) {
+          toggleCoverBtn.textContent = "Close Cover";
+          toggleCoverBtn.classList.add("active");
+        }
+      }
+      if (e.target !== checkbox) {
+        checkbox.checked = !checkbox.checked;
+        li.classList.toggle("done", checkbox.checked);
+        updateProgress();
+      }
     });
 
     stepsList.appendChild(li);
@@ -471,7 +569,6 @@ function renderResult(data) {
     proBox.classList.add("hidden");
   }
 
-  resultSection.classList.remove("hidden");
   updateProgress();
 }
 
