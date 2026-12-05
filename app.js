@@ -173,38 +173,66 @@ const DEMO_RESULTS = {
     ],
     steps: [
       {
-        title: "Power off at the isolator switch",
-        detail: "Turn off the aircon using the remote, then flip the dedicated wall isolator switch off.",
-        safetyPrecaution: "Verify the indoor unit LED is completely off before touching any panel or internal part.",
-        tip: "Never work on the indoor unit with power still connected.",
+        title: "Switch off the aircon using the remote",
+        detail: "Press the Power button on your remote and wait until the horizontal vane closes completely and the fan stops spinning.",
+        safetyPrecaution: "Do not flip the wall switch while the compressor is still running at full load.",
+        tip: "Waiting ~15 seconds lets the louvers park safely.",
+        part: "louver"
+      },
+      {
+        title: "Flip the 20A wall isolator switch OFF",
+        detail: "Locate the dedicated aircon isolator switch on the wall beside the unit and flip the red/white rocker switch to OFF.",
+        safetyPrecaution: "Confirm all indicator LEDs on the indoor unit are completely dark before touching the casing.",
+        tip: "Never open the indoor unit with power connected.",
         part: "isolator"
       },
       {
-        title: "Open front panel and remove air filters",
-        detail: "Lift the front cover from the bottom edges until it clicks open. Slide out both mesh filters.",
-        safetyPrecaution: "Use a stable step stool—never stand on a rolling chair or wet floor.",
-        tip: "Wash the filters under running water and let them air-dry while you work.",
+        title: "Place a towel and bucket directly beneath the unit",
+        detail: "Spread a dry towel on the floor or furniture underneath the aircon and set a small bucket below the dripping edge.",
+        safetyPrecaution: "Keep the floor around your step stool dry to prevent slipping.",
+        tip: "Standing water inside the tray can spill as soon as you lift the cover.",
+        part: "chassis"
+      },
+      {
+        title: "Lift the front cover panel until it clicks open",
+        detail: "Grip the recessed notches on both the bottom-left and bottom-right edges of the front panel and lift upward until the support arms latch.",
+        safetyPrecaution: "Use a stable step stool—never stand on a rolling chair or bed edge.",
+        tip: "Lift evenly with both hands so you don't stress the plastic hinges.",
+        part: "panel"
+      },
+      {
+        title: "Slide out both mesh air filters",
+        detail: "Gently lift the bottom tabs of the left and right mesh filters and pull them downward and out of their tracks.",
+        safetyPrecaution: "Avoid brushing your knuckles against the sharp aluminum evaporator fins behind the filters.",
+        tip: "Rinse both filters under cool water (<50°C) and leave them drying in the shade.",
         part: "filters"
       },
       {
-        title: "Inspect the drain tray under the evaporator coils",
-        detail: "Use a flashlight to check for standing water or jelly-like algae buildup in the tray beneath the metal fins.",
-        safetyPrecaution: "Avoid touching the sharp aluminum evaporator fins and keep water away from the right-side PCB.",
-        tip: "Soak up excess water gently with a towel.",
+        title: "Inspect the condensate drain tray with a flashlight",
+        detail: "Shine a flashlight into the narrow trough directly below the metal coils. Look for standing water or jelly-like algae buildup.",
+        safetyPrecaution: "Do not touch the thin aluminum fins or let water drip toward the right-side PCB box.",
+        tip: "Gently dab away excess standing water with a microfiber cloth.",
         part: "drain_tray"
       },
       {
-        title: "Clear the drain pipe outlet",
-        detail: "Locate the drain hose exit (usually in the bathroom or outdoor ledge). Use a wet/dry vacuum for 15–20 seconds on the pipe end to suck out the blockage.",
-        safetyPrecaution: "Only use a wet/dry rated vacuum—standard dry vacuums can short-circuit if they suck in water.",
-        tip: "Wrap a rag around the vacuum nozzle to create a tight seal.",
+        title: "Locate the drain pipe outlet and seal the vacuum nozzle",
+        detail: "Find the PVC/corrugated drain pipe exit (usually in the bathroom floor trap or outdoor ledge). Wrap a damp rag around a wet/dry vacuum nozzle and press it snugly over the pipe end.",
+        safetyPrecaution: "Only use a wet/dry rated vacuum—standard dry household vacuums can short-circuit if they suck in water.",
+        tip: "A tight rag seal creates enough suction to pull out jelly clogs.",
         part: "drain_pipe"
       },
       {
-        title: "Test drain flow gently & reassemble",
-        detail: "With power still OFF, slowly pour at most half a cup of lukewarm water onto the left/center of the drain tray (away from the right-side PCB) and verify it exits the drain pipe. Reinstall dry filters, close the panel, and power on.",
-        safetyPrecaution: "Stop pouring immediately if water backs up. Keep water strictly away from the right-side PCB, and ensure hands and casing are completely dry before switching the isolator back on.",
-        tip: "Run on Cool mode for 15 minutes to confirm no more dripping.",
+        title: "Vacuum the drain pipe for 15–20 seconds",
+        detail: "Switch on the wet/dry vacuum for 15–20 seconds to pull algae and slime out of the drain line, then check the indoor tray to confirm water has dropped.",
+        safetyPrecaution: "If you see ice on the coils or the tray stays full after two vacuum passes, stop and call a technician.",
+        tip: "You can optionally pour half a cup of lukewarm water slowly into the left side of the tray (power still OFF) to confirm smooth draining.",
+        part: "drain_pipe"
+      },
+      {
+        title: "Reinsert dry filters, close panel, and test Cool mode",
+        detail: "Slide the completely dry mesh filters back into their tracks, lower the front panel until both sides click shut, flip the wall isolator ON, and run Cool mode for 15 minutes.",
+        safetyPrecaution: "Make sure your hands and the exterior casing are completely dry before flipping the isolator switch ON.",
+        tip: "Check under the unit after 15 minutes to confirm zero dripping.",
         part: "panel"
       }
     ],
@@ -537,6 +565,7 @@ STRICT SAFETY & ACCURACY GUARDRAILS:
 - Never invent an error-code definition from memory; if unsure, say so explicitly and advise checking the official model manual.
 - NEVER instruct the user to unscrew electrical/PCB covers, touch wiring, open the outdoor condenser unit, handle refrigerant pipes, or use chemical coil-cleaning sprays.
 - Always instruct switching OFF the dedicated wall isolator switch before opening the front cover or touching any internal part.
+- GRANULARITY: Break the repair into 6 to 9 atomic, bite-sized micro-steps (ONE single physical action per step — e.g. separate "turn off remote", "flip wall isolator OFF", "lift front panel", "slide out filters", "rinse filters", "reinstall & test" into distinct steps rather than bundling them).
 - Keep DIY steps strictly limited to homeowner-safe actions (isolator reset, remote settings, mesh filter washing under 50°C, visual inspection, and external drain-hose vacuuming with a wet/dry vacuum).
 
 Return ONLY valid JSON matching this exact schema:
