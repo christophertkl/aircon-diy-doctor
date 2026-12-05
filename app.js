@@ -12,10 +12,27 @@ let schematic3d = null;
 const schematicContainer = document.getElementById("schematic3d");
 const schematic3dPane = document.getElementById("schematic3dPane");
 const schematicPartLabel = document.getElementById("schematicPartLabel");
+const primaryModelSelect = document.getElementById("primaryModelSelect");
 const modelSelect = document.getElementById("modelSelect");
+const prevStepBtn = document.getElementById("prevStepBtn");
+const nextStepBtn = document.getElementById("nextStepBtn");
 const toggleCoverBtn = document.getElementById("toggleCoverBtn");
 const toggleExplodeBtn = document.getElementById("toggleExplodeBtn");
 const resetViewBtn = document.getElementById("resetViewBtn");
+
+let currentStepIdx = 0;
+let currentStepsData = [];
+
+primaryModelSelect?.addEventListener("change", () => {
+  const val = primaryModelSelect.value;
+  if (val === "daikin-ismileeco" || val === "mitsubishi-starmex") {
+    modelSelect.value = val;
+    if (schematic3d) {
+      const name = schematic3d.setModel(val);
+      schematicPartLabel.textContent = `🎯 ${name}`;
+    }
+  }
+});
 
 // Visual pane view switcher (Photo / 3D / Both)
 document.querySelectorAll(".view-tab").forEach((tab) => {
@@ -619,6 +636,8 @@ function renderResult(data) {
   const stepsList = document.getElementById("stepsList");
   stepsList.innerHTML = "";
   const steps = data.steps || [];
+  currentStepsData = steps;
+  currentStepIdx = 0;
 
   const PART_NAMES = {
     isolator: "Isolator Switch",
@@ -634,7 +653,7 @@ function renderResult(data) {
 
   resultSection.classList.remove("hidden");
   const s3d = ensureSchematic();
-  const applianceLower = (data.appliance || "").toLowerCase();
+  const applianceLower = (data.appliance || primaryModelSelect?.value || "").toLowerCase();
   if (applianceLower.includes("daikin")) {
     modelSelect.value = "daikin-ismileeco";
     s3d.setModel("daikin-ismileeco");
@@ -642,17 +661,34 @@ function renderResult(data) {
     modelSelect.value = "mitsubishi-starmex";
     s3d.setModel("mitsubishi-starmex");
   }
-  if (steps[0]?.part) {
-    const label = s3d.focusPart(steps[0].part);
-    schematicPartLabel.textContent = `🎯 ${label}`;
-    showPhotoPart(photoGuide, steps[0].part);
-  } else {
-    s3d.resetView();
+
+  function activateStep(idx) {
+    const items = document.querySelectorAll(".step-item");
+    if (!items.length) return;
+    currentStepIdx = Math.max(0, Math.min(idx, items.length - 1));
+    items.forEach((el, i) => el.classList.toggle("active-step", i === currentStepIdx));
+    const step = currentStepsData[currentStepIdx];
+    if (step?.part) {
+      const label = s3d.focusPart(step.part);
+      schematicPartLabel.textContent = `🎯 ${label}`;
+      showPhotoPart(photoGuide, step.part);
+      if (s3d.isCoverOpen) {
+        toggleCoverBtn.textContent = "Close Cover";
+        toggleCoverBtn.classList.add("active");
+      }
+    }
   }
+
+  prevStepBtn.onclick = () => activateStep(currentStepIdx - 1);
+  nextStepBtn.onclick = () => activateStep(currentStepIdx + 1);
 
   steps.forEach((step, idx) => {
     const li = document.createElement("li");
     li.className = "step-item" + (idx === 0 ? " active-step" : "");
+
+    const node = document.createElement("span");
+    node.className = "timeline-node";
+    node.textContent = String(idx + 1);
 
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
@@ -666,41 +702,40 @@ function renderResult(data) {
 
     const content = document.createElement("div");
     content.innerHTML = `
-      <div class="step-title">${idx + 1}. ${escapeHtml(step.title)}${partBadge}</div>
+      <div class="step-title">${escapeHtml(step.title)}${partBadge}</div>
       <div class="step-detail">${escapeHtml(step.detail)}</div>
       ${step.safetyPrecaution ? `<div class="step-safety">⚠️ <strong>Safety:</strong> ${escapeHtml(step.safetyPrecaution)}</div>` : ""}
       ${step.tip ? `<div class="step-tip">💡 Tip: ${escapeHtml(step.tip)}</div>` : ""}
     `;
 
+    li.appendChild(node);
     li.appendChild(checkbox);
     li.appendChild(content);
 
     checkbox.addEventListener("change", () => {
       li.classList.toggle("done", checkbox.checked);
+      node.textContent = checkbox.checked ? "✓" : String(idx + 1);
       updateProgress();
     });
 
     li.addEventListener("click", (e) => {
-      document.querySelectorAll(".step-item").forEach((el) => el.classList.remove("active-step"));
-      li.classList.add("active-step");
-      if (step.part) {
-        const label = s3d.focusPart(step.part);
-        schematicPartLabel.textContent = `🎯 ${label}`;
-        showPhotoPart(photoGuide, step.part);
-        if (s3d.isCoverOpen) {
-          toggleCoverBtn.textContent = "Close Cover";
-          toggleCoverBtn.classList.add("active");
-        }
-      }
+      activateStep(idx);
       if (e.target !== checkbox) {
         checkbox.checked = !checkbox.checked;
         li.classList.toggle("done", checkbox.checked);
+        node.textContent = checkbox.checked ? "✓" : String(idx + 1);
         updateProgress();
       }
     });
 
     stepsList.appendChild(li);
   });
+
+  if (steps.length) {
+    activateStep(0);
+  } else {
+    s3d.resetView();
+  }
 
   const proBox = document.getElementById("whenToCallPro");
   if (data.whenToCallPro) {

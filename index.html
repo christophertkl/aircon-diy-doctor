@@ -23,24 +23,46 @@
     </header>
 
     <main class="container">
-      <!-- Capture / Upload Card -->
+      <!-- Step 1: Model Selection & Step 2: Common Problems -->
       <section class="card capture-card">
         <div class="section-header">
-          <h2>1. Show us your Aircon</h2>
-          <span class="badge">Photo or Video</span>
+          <h2>1. Select or Identify Your Aircon Model</h2>
+          <span class="badge">Dropdown · Search · Photo</span>
         </div>
 
-        <label class="dropzone" id="dropzone" for="mediaInput">
-          <input
-            type="file"
-            id="mediaInput"
-            accept="image/*,video/*"
-            hidden
-          />
+        <div class="model-picker-grid">
+          <div class="field-group">
+            <label class="field-label" for="primaryModelSelect">Choose Model</label>
+            <select id="primaryModelSelect" class="text-input">
+              <option value="mitsubishi-starmex">Mitsubishi Electric Starmex (MSXY-FN/FP)</option>
+              <option value="daikin-ismileeco">Daikin iSmileEco (CTKM25/35)</option>
+              <option value="sharp-inverter">Sharp Inverter Split-Unit</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="notesInput">Or Search Model / Enter Error Code</label>
+            <input
+              type="text"
+              id="notesInput"
+              list="modelSuggestions"
+              class="text-input"
+              placeholder="e.g., Mitsubishi Starmex, Daikin CTKM25, Error U4"
+            />
+            <datalist id="modelSuggestions">
+              <option value="Mitsubishi Electric Starmex MSXY-FN10VE"></option>
+              <option value="Mitsubishi Electric Starmex MSXY-FP10VG"></option>
+              <option value="Daikin iSmileEco CTKM25"></option>
+              <option value="Daikin iSmileEco CTKM35"></option>
+              <option value="Sharp Inverter Split-Unit (Error 9-4)"></option>
+            </datalist>
+          </div>
+        </div>
+
+        <label class="dropzone dropzone-compact" id="dropzone" for="mediaInput">
+          <input type="file" id="mediaInput" accept="image/*,video/*" hidden />
           <div class="dropzone-empty" id="dropzoneEmpty">
-            <div class="upload-icon">📷</div>
-            <p class="dropzone-title">Tap to take a photo/video or upload</p>
-            <p class="dropzone-hint">Show error codes, blinking lights, leaking water, or filters (videos up to ~15MB)</p>
+            <span class="upload-icon-sm">📷</span>
+            <span><strong>Identify by Photo/Video</strong> — tap to snap or upload your unit / error code</span>
           </div>
           <div class="preview-wrapper hidden" id="previewWrapper">
             <img id="imagePreview" class="media-preview hidden" alt="Aircon preview" />
@@ -49,41 +71,47 @@
           </div>
         </label>
 
-        <div class="field-group">
-          <label class="field-label">Quick Symptoms (optional)</label>
-          <div class="chips" id="symptomChips">
-            <button type="button" class="chip" data-symptom="Blinking light">💡 Blinking light</button>
-            <button type="button" class="chip" data-symptom="Leaking water">💧 Leaking water</button>
-            <button type="button" class="chip" data-symptom="Not cold / weak airflow">🌡️ Not cold</button>
-            <button type="button" class="chip" data-symptom="Weird noise">🔊 Weird noise</button>
-            <button type="button" class="chip" data-symptom="Error code on remote">📟 Error code</button>
-            <button type="button" class="chip" data-symptom="Bad smell">👃 Bad smell</button>
-          </div>
+        <div class="section-header" style="margin-top: 18px;">
+          <h2>2. What's the Problem?</h2>
+          <span class="badge">Pick a Common Issue</span>
         </div>
 
-        <div class="field-group">
-          <label class="field-label" for="notesInput">Brand / Model or Extra Details (optional)</label>
-          <input
-            type="text"
-            id="notesInput"
-            class="text-input"
-            placeholder="e.g., Daikin Inverter, remote shows U4, dripping from right side"
-          />
-        </div>
-
-        <div class="actions-row">
-          <button id="diagnoseBtn" class="btn-primary">
-            <span class="btn-text">🔍 Diagnose &amp; Generate Fix Guide</span>
-            <span class="spinner hidden" id="loadingSpinner"></span>
+        <div class="problem-grid">
+          <button type="button" class="problem-card btn-demo" data-demo="leak">
+            <span class="problem-icon">💧</span>
+            <div>
+              <strong>Leaking Water</strong>
+              <span>Dripping from indoor unit</span>
+            </div>
+          </button>
+          <button type="button" class="problem-card btn-demo" data-demo="blink">
+            <span class="problem-icon">💡</span>
+            <div>
+              <strong>Blinking Timer LED</strong>
+              <span>Green/amber light flashing</span>
+            </div>
+          </button>
+          <button type="button" class="problem-card btn-demo" data-demo="warm">
+            <span class="problem-icon">🌡️</span>
+            <div>
+              <strong>Blowing Warm Air</strong>
+              <span>Not cold / weak airflow</span>
+            </div>
+          </button>
+          <button type="button" class="problem-card btn-demo" data-demo="sharp">
+            <span class="problem-icon">🔴</span>
+            <div>
+              <strong>Error Code 9-4</strong>
+              <span>Sharp refrigerant / valve fault</span>
+            </div>
           </button>
         </div>
 
-        <div class="demo-bar">
-          <span class="demo-label">No video handy? Try a demo:</span>
-          <button type="button" class="btn-demo" data-demo="leak">💧 Leaking Indoor Unit</button>
-          <button type="button" class="btn-demo" data-demo="blink">💡 Blinking Timer LED</button>
-          <button type="button" class="btn-demo" data-demo="warm">🌡️ Blowing Warm Air</button>
-          <button type="button" class="btn-demo" data-demo="sharp">🔴 Sharp Error 9-4</button>
+        <div class="actions-row" style="margin-top: 14px;">
+          <button id="diagnoseBtn" class="btn-primary">
+            <span class="btn-text">🔍 Run Custom AI Diagnosis (Photo / Video / Notes)</span>
+            <span class="spinner hidden" id="loadingSpinner"></span>
+          </button>
         </div>
       </section>
 
@@ -135,8 +163,12 @@
 
         <div class="card steps-card">
           <div class="steps-header">
-            <h2>2. Visual Guide &amp; Step-by-Step Repair</h2>
-            <span id="progressText" class="progress-text">0 / 0 done</span>
+            <h2>3. Repair Timeline &amp; Visual Guide</h2>
+            <div class="timeline-nav">
+              <button type="button" id="prevStepBtn" class="btn-mini">← Prev</button>
+              <span id="progressText" class="progress-text">0 / 0 done</span>
+              <button type="button" id="nextStepBtn" class="btn-mini">Next →</button>
+            </div>
           </div>
 
           <div class="repair-workspace">
