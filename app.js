@@ -153,7 +153,6 @@ const activeStepView = document.getElementById("activeStepView");
 const horizontalTimeline = document.getElementById("horizontalTimeline");
 const focusedStepCard = document.getElementById("focusedStepCard");
 const toggleCoverBtn = document.getElementById("toggleCoverBtn");
-const toggleExplodeBtn = document.getElementById("toggleExplodeBtn");
 const resetViewBtn = document.getElementById("resetViewBtn");
 
 let currentStepIdx = 0; // 0 = Prep, 1..N = Repair steps
@@ -228,24 +227,11 @@ toggleCoverBtn.addEventListener("click", () => {
   toggleCoverBtn.classList.toggle("active", open);
 });
 
-toggleExplodeBtn.addEventListener("click", () => {
-  const s = ensureSchematic();
-  const exp = s.toggleExplode();
-  toggleExplodeBtn.textContent = exp ? "Assemble" : "Explode View";
-  toggleExplodeBtn.classList.toggle("active", exp);
-  if (exp) {
-    toggleCoverBtn.textContent = "Close Cover";
-    toggleCoverBtn.classList.add("active");
-  }
-});
-
 resetViewBtn.addEventListener("click", () => {
   const s = ensureSchematic();
   s.resetView();
   toggleCoverBtn.textContent = "Open Cover";
   toggleCoverBtn.classList.remove("active");
-  toggleExplodeBtn.textContent = "Explode";
-  toggleExplodeBtn.classList.remove("active");
   const activeName = MODEL_REGISTRY[modelSelect.value]?.name || "Mitsubishi Electric Starmex";
   schematicPartLabel.textContent = `🎯 ${activeName}`;
 });
