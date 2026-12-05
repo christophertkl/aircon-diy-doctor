@@ -27,20 +27,53 @@ const wizStep3 = document.getElementById("wizStep3");
 
 let voiceEnabled = false;
 let currentNarrationText = "";
+let currentAudio = null;
+let speakSeq = 0;
+const ttsCache = new Map();
 
 function stopSpeaking() {
+  speakSeq++;
+  if (currentAudio) {
+    currentAudio.pause();
+    currentAudio.currentTime = 0;
+    currentAudio = null;
+  }
   if ("speechSynthesis" in window) {
     window.speechSynthesis.cancel();
   }
 }
 
-function speakText(text) {
-  currentNarrationText = text || "";
-  if (!voiceEnabled || !text || !("speechSynthesis" in window)) return;
+function pcmBase64ToWavUrl(base64Pcm, sampleRate = 24000) {
+  const bin = atob(base64Pcm);
+  const pcmLen = bin.length;
+  const buffer = new ArrayBuffer(44 + pcmLen);
+  const view = new DataView(buffer);
+  const writeStr = (offset, str) => {
+    for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+  };
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + pcmLen, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  view.setUint32(16, 16, true); // PCM chunk size
+  view.setUint16(20, 1, true); // PCM format
+  view.setUint16(22, 1, true); // mono
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true); // byte rate (16-bit mono)
+  view.setUint16(32, 2, true); // block align
+  view.setUint16(34, 16, true); // bits per sample
+  writeStr(36, "data");
+  view.setUint32(40, pcmLen, true);
+  const bytes = new Uint8Array(buffer, 44);
+  for (let i = 0; i < pcmLen; i++) bytes[i] = bin.charCodeAt(i);
+  return URL.createObjectURL(new Blob([buffer], { type: "audio/wav" }));
+}
+
+function speakWithBrowserFallback(text) {
+  if (!("speechSynthesis" in window)) return;
   window.speechSynthesis.cancel();
   const utter = new SpeechSynthesisUtterance(text);
   utter.rate = 1.0;
-  utter.pitch = 1.0;
   const voices = window.speechSynthesis.getVoices();
   const preferred =
     voices.find((v) => /Samantha|Google US English|Google UK English|Daniel/i.test(v.name)) ||
@@ -49,9 +82,63 @@ function speakText(text) {
   window.speechSynthesis.speak(utter);
 }
 
+async function speakText(text) {
+  currentNarrationText = text || "";
+  if (!voiceEnabled || !text) return;
+  stopSpeaking();
+  const mySeq = speakSeq;
+
+  const apiKey = localStorage.getItem(STORAGE_KEY);
+  if (!apiKey) {
+    speakWithBrowserFallback(text);
+    return;
+  }
+
+  try {
+    let audioUrl = ttsCache.get(text);
+    if (!audioUrl) {
+      if (voiceToggleBtn) voiceToggleBtn.textContent = "⏳ Voice...";
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: `Read this DIY aircon repair instruction clearly and calmly: ${text}` }] }],
+            generationConfig: {
+              responseModalities: ["AUDIO"],
+              speechConfig: {
+                voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } }
+              }
+            }
+          })
+        }
+      );
+      if (!res.ok) throw new Error(`TTS HTTP ${res.status}`);
+      const json = await res.json();
+      const inline = json.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+      if (!inline?.data) throw new Error("No audio returned");
+      const rateMatch = /rate=(\d+)/.exec(inline.mimeType || "");
+      const rate = rateMatch ? Number(rateMatch[1]) : 24000;
+      audioUrl = inline.mimeType?.includes("wav")
+        ? `data:${inline.mimeType};base64,${inline.data}`
+        : pcmBase64ToWavUrl(inline.data, rate);
+      ttsCache.set(text, audioUrl);
+    }
+
+    if (voiceToggleBtn && voiceEnabled) voiceToggleBtn.textContent = "🔊 Google TTS: On";
+    if (mySeq !== speakSeq || !voiceEnabled) return;
+    currentAudio = new Audio(audioUrl);
+    currentAudio.play().catch(() => speakWithBrowserFallback(text));
+  } catch {
+    if (voiceToggleBtn && voiceEnabled) voiceToggleBtn.textContent = "🔊 Voice: On";
+    if (mySeq === speakSeq && voiceEnabled) speakWithBrowserFallback(text);
+  }
+}
+
 voiceToggleBtn?.addEventListener("click", () => {
   voiceEnabled = !voiceEnabled;
-  voiceToggleBtn.textContent = voiceEnabled ? "🔊 Voice: On" : "🔇 Voice: Off";
+  voiceToggleBtn.textContent = voiceEnabled ? "🔊 Google TTS: On" : "🔇 Voice: Off";
   voiceToggleBtn.classList.toggle("active", voiceEnabled);
   if (voiceEnabled) {
     speakText(currentNarrationText);
