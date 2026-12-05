@@ -13,15 +13,49 @@ const schematicContainer = document.getElementById("schematic3d");
 const schematic3dPane = document.getElementById("schematic3dPane");
 const schematicPartLabel = document.getElementById("schematicPartLabel");
 const primaryModelSelect = document.getElementById("primaryModelSelect");
+const selectedModelSummary = document.getElementById("selectedModelSummary");
 const modelSelect = document.getElementById("modelSelect");
 const prevStepBtn = document.getElementById("prevStepBtn");
 const nextStepBtn = document.getElementById("nextStepBtn");
+const stepCounterText = document.getElementById("stepCounterText");
+const startRepairBtn = document.getElementById("startRepairBtn");
+const toScreen2Btn = document.getElementById("toScreen2Btn");
+const backToScreen1Btn = document.getElementById("backToScreen1Btn");
+const backToScreen2Btn = document.getElementById("backToScreen2Btn");
+const wizStep3 = document.getElementById("wizStep3");
+const prepView = document.getElementById("prepView");
+const activeStepView = document.getElementById("activeStepView");
+const horizontalTimeline = document.getElementById("horizontalTimeline");
+const focusedStepCard = document.getElementById("focusedStepCard");
 const toggleCoverBtn = document.getElementById("toggleCoverBtn");
 const toggleExplodeBtn = document.getElementById("toggleExplodeBtn");
 const resetViewBtn = document.getElementById("resetViewBtn");
 
-let currentStepIdx = 0;
+let currentStepIdx = 0; // 0 = Prep, 1..N = Repair steps
 let currentStepsData = [];
+
+function showScreen(num) {
+  [1, 2, 3].forEach((n) => {
+    document.getElementById(`screen${n}`)?.classList.toggle("hidden", n !== num);
+  });
+  document.querySelectorAll(".wiz-step").forEach((btn) => {
+    btn.classList.toggle("active", Number(btn.dataset.screen) === num);
+  });
+  if (num === 2 && selectedModelSummary) {
+    const label = primaryModelSelect.options[primaryModelSelect.selectedIndex]?.text || "";
+    selectedModelSummary.textContent = `Model: ${label}`;
+  }
+}
+
+document.querySelectorAll(".wiz-step").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    if (!btn.disabled) showScreen(Number(btn.dataset.screen));
+  });
+});
+
+toScreen2Btn?.addEventListener("click", () => showScreen(2));
+backToScreen1Btn?.addEventListener("click", () => showScreen(1));
+backToScreen2Btn?.addEventListener("click", () => showScreen(2));
 
 primaryModelSelect?.addEventListener("change", () => {
   const val = primaryModelSelect.value;
@@ -416,7 +450,6 @@ document.querySelectorAll(".btn-demo").forEach((btn) => {
     hideError();
     const demoKey = btn.dataset.demo;
     renderResult(DEMO_RESULTS[demoKey]);
-    resultSection.scrollIntoView({ behavior: "smooth" });
   });
 });
 
@@ -547,7 +580,6 @@ Return ONLY valid JSON matching this exact schema:
 
     const parsed = JSON.parse(rawText);
     renderResult(parsed);
-    resultSection.scrollIntoView({ behavior: "smooth" });
   } catch (err) {
     showError(`Diagnosis failed: ${err.message}`);
   } finally {
@@ -633,8 +665,6 @@ function renderResult(data) {
     toolsList.appendChild(span);
   });
 
-  const stepsList = document.getElementById("stepsList");
-  stepsList.innerHTML = "";
   const steps = data.steps || [];
   currentStepsData = steps;
   currentStepIdx = 0;
@@ -651,15 +681,14 @@ function renderResult(data) {
     chassis: "Indoor Unit"
   };
 
-  resultSection.classList.remove("hidden");
-  const s3d = ensureSchematic();
+  wizStep3.disabled = false;
+  showScreen(3);
+
   const applianceLower = (data.appliance || primaryModelSelect?.value || "").toLowerCase();
   if (applianceLower.includes("daikin")) {
     modelSelect.value = "daikin-ismileeco";
-    s3d.setModel("daikin-ismileeco");
   } else if (applianceLower.includes("mitsubishi") || applianceLower.includes("starmex")) {
     modelSelect.value = "mitsubishi-starmex";
-    s3d.setModel("mitsubishi-starmex");
   }
 
   const STEP_VISUALS = {
@@ -701,17 +730,40 @@ function renderResult(data) {
     }
   };
 
-  function activateStep(idx) {
-    const items = document.querySelectorAll(".step-item");
-    if (!items.length) return;
-    currentStepIdx = Math.max(0, Math.min(idx, items.length - 1));
-    items.forEach((el, i) => {
-      el.classList.toggle("active-step", i === currentStepIdx);
-      el.classList.toggle("done", i < currentStepIdx);
-      const node = el.querySelector(".timeline-node");
-      if (node) node.textContent = i < currentStepIdx ? "✓" : String(i + 1);
+  function renderHorizontalTimeline() {
+    horizontalTimeline.innerHTML = "";
+    const labels = ["Prep", ...steps.map((_, i) => `Step ${i + 1}`)];
+    labels.forEach((lbl, i) => {
+      if (i > 0) {
+        const conn = document.createElement("span");
+        conn.className = "ht-connector" + (i <= currentStepIdx ? " done" : "");
+        horizontalTimeline.appendChild(conn);
+      }
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ht-node" + (i === currentStepIdx ? " active" : i < currentStepIdx ? " done" : "");
+      btn.textContent = i < currentStepIdx ? `✓ ${lbl}` : lbl;
+      btn.addEventListener("click", () => goToStep(i));
+      horizontalTimeline.appendChild(btn);
     });
-    const step = currentStepsData[currentStepIdx];
+  }
+
+  function goToStep(idx) {
+    currentStepIdx = Math.max(0, Math.min(idx, steps.length));
+    renderHorizontalTimeline();
+
+    if (currentStepIdx === 0) {
+      prepView.classList.remove("hidden");
+      activeStepView.classList.add("hidden");
+      return;
+    }
+
+    prepView.classList.add("hidden");
+    activeStepView.classList.remove("hidden");
+
+    const step = steps[currentStepIdx - 1];
+    const s3d = ensureSchematic();
+    s3d.setModel(modelSelect.value);
     if (step?.part) {
       const label = s3d.focusPart(step.part);
       schematicPartLabel.textContent = `🎯 ${label}`;
@@ -721,51 +773,38 @@ function renderResult(data) {
         toggleCoverBtn.classList.add("active");
       }
     }
-    updateTimelineProgress(currentStepIdx + 1, items.length);
-  }
-
-  prevStepBtn.onclick = () => activateStep(currentStepIdx - 1);
-  nextStepBtn.onclick = () => activateStep(currentStepIdx + 1);
-
-  steps.forEach((step, idx) => {
-    const li = document.createElement("li");
-    li.className = "step-item" + (idx === 0 ? " active-step" : "");
-
-    const node = document.createElement("span");
-    node.className = "timeline-node";
-    node.textContent = String(idx + 1);
 
     const partBadge =
       step.part && PART_NAMES[step.part]
         ? `<span class="step-part-badge">🧊 ${PART_NAMES[step.part]}</span>`
         : "";
-
     const visual = STEP_VISUALS[step.part] || STEP_VISUALS.chassis;
-    const visualHtml = `<div class="step-visual-cue">${visual.svg}<div class="step-visual-caption">${escapeHtml(visual.caption)}</div></div>`;
 
-    const content = document.createElement("div");
-    content.style.flex = "1";
-    content.innerHTML = `
-      <div class="step-title">${escapeHtml(step.title)}${partBadge}</div>
+    focusedStepCard.innerHTML = `
+      <div class="focused-step-kicker">Step ${currentStepIdx} of ${steps.length}</div>
+      <div class="focused-step-title">${escapeHtml(step.title)}${partBadge}</div>
       <div class="step-detail">${escapeHtml(step.detail)}</div>
-      ${visualHtml}
+      <div class="step-visual-cue">${visual.svg}<div class="step-visual-caption">${escapeHtml(visual.caption)}</div></div>
       ${step.safetyPrecaution ? `<div class="step-safety">⚠️ <strong>Safety:</strong> ${escapeHtml(step.safetyPrecaution)}</div>` : ""}
       ${step.tip ? `<div class="step-tip">💡 Tip: ${escapeHtml(step.tip)}</div>` : ""}
     `;
 
-    li.appendChild(node);
-    li.appendChild(content);
-
-    li.addEventListener("click", () => activateStep(idx));
-
-    stepsList.appendChild(li);
-  });
-
-  if (steps.length) {
-    activateStep(0);
-  } else {
-    s3d.resetView();
+    stepCounterText.textContent = `Step ${currentStepIdx} of ${steps.length}`;
+    prevStepBtn.textContent = currentStepIdx === 1 ? "← Prep" : "← Previous";
+    nextStepBtn.textContent = currentStepIdx === steps.length ? "✓ Done (Back to Prep)" : "Next Step →";
   }
+
+  startRepairBtn.onclick = () => goToStep(1);
+  prevStepBtn.onclick = () => goToStep(currentStepIdx - 1);
+  nextStepBtn.onclick = () => {
+    if (currentStepIdx >= steps.length) {
+      goToStep(0);
+    } else {
+      goToStep(currentStepIdx + 1);
+    }
+  };
+
+  goToStep(0);
 
   const proBox = document.getElementById("whenToCallPro");
   if (data.whenToCallPro) {

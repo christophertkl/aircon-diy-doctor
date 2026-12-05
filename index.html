@@ -13,18 +13,36 @@
         <div class="logo">❄️</div>
         <div>
           <h1>FixLah</h1>
-          <p class="subtitle">Aircon DIY Maintenance &amp; Diagnostics</p>
+          <p class="subtitle">Aircon DIY Maintenance Simulator</p>
         </div>
       </div>
+
+      <!-- Wizard Stepper -->
+      <nav class="wizard-stepper" aria-label="Setup progress">
+        <button type="button" class="wiz-step active" data-screen="1">
+          <span class="wiz-num">1</span> Model
+        </button>
+        <span class="wiz-sep">›</span>
+        <button type="button" class="wiz-step" data-screen="2">
+          <span class="wiz-num">2</span> Problem
+        </button>
+        <span class="wiz-sep">›</span>
+        <button type="button" class="wiz-step" data-screen="3" id="wizStep3" disabled>
+          <span class="wiz-num">3</span> Repair
+        </button>
+      </nav>
+
       <button id="apiKeyBtn" class="btn-ghost" title="Configure Gemini API Key">
         <span id="apiStatusDot" class="dot dot-warn"></span>
         API Key
       </button>
     </header>
 
+    <div id="errorBanner" class="error-banner hidden"></div>
+
     <main class="container">
-      <!-- Step 1: Model Selection & Step 2: Common Problems -->
-      <section class="card capture-card">
+      <!-- SCREEN 1: MODEL SELECTION -->
+      <section id="screen1" class="wizard-screen card">
         <div class="section-header">
           <h2>1. Select or Identify Your Aircon Model</h2>
           <span class="badge">Dropdown · Search · Photo</span>
@@ -71,9 +89,21 @@
           </div>
         </label>
 
-        <div class="section-header" style="margin-top: 18px;">
-          <h2>2. What's the Problem?</h2>
-          <span class="badge">Pick a Common Issue</span>
+        <div class="screen-footer">
+          <button type="button" id="toScreen2Btn" class="btn-primary">
+            Continue to Problem Selection →
+          </button>
+        </div>
+      </section>
+
+      <!-- SCREEN 2: PROBLEM SELECTION -->
+      <section id="screen2" class="wizard-screen card hidden">
+        <div class="section-header">
+          <div>
+            <h2>2. What's the Problem?</h2>
+            <p class="subtitle" id="selectedModelSummary">Model: Mitsubishi Electric Starmex (MSXY-FN/FP)</p>
+          </div>
+          <button type="button" id="backToScreen1Btn" class="btn-ghost">← Change Model</button>
         </div>
 
         <div class="problem-grid">
@@ -107,120 +137,112 @@
           </button>
         </div>
 
-        <div class="actions-row" style="margin-top: 14px;">
-          <button id="diagnoseBtn" class="btn-primary">
-            <span class="btn-text">🔍 Run Custom AI Diagnosis (Photo / Video / Notes)</span>
-            <span class="spinner hidden" id="loadingSpinner"></span>
-          </button>
-        </div>
+        <div class="divider-or"><span>or diagnose from your photo / video / notes</span></div>
+
+        <button id="diagnoseBtn" class="btn-primary">
+          <span class="btn-text">🔍 Run Custom AI Diagnosis</span>
+          <span class="spinner hidden" id="loadingSpinner"></span>
+        </button>
       </section>
 
-      <!-- Error Banner -->
-      <div id="errorBanner" class="error-banner hidden"></div>
-
-      <!-- Result Section -->
-      <section id="resultSection" class="result-section hidden">
-        <div class="card diagnosis-card">
-          <div class="diag-top">
+      <!-- SCREEN 3: GUIDED REPAIR (HORIZONTAL TIMELINE + ZERO-SCROLL WORKSPACE) -->
+      <section id="screen3" class="wizard-screen card hidden">
+        <!-- Horizontal Timeline Bar -->
+        <div class="htimeline-header">
+          <div class="htimeline-title-row">
             <div>
-              <span id="applianceTag" class="appliance-tag">Split-Unit Aircon</span>
-              <h2 id="diagnosisTitle" class="diag-title">Diagnosis Title</h2>
+              <span id="applianceTag" class="appliance-tag">Mitsubishi Electric Starmex</span>
+              <h2 id="diagnosisTitle" class="diag-title-sm">Diagnosis Title</h2>
             </div>
-            <span id="safetyBadge" class="safety-badge">Safe DIY</span>
-          </div>
-
-          <div id="verdictBox" class="verdict-box"></div>
-
-          <p id="diagnosisSummary" class="diag-summary"></p>
-
-          <div id="errorCodeBox" class="code-box hidden"></div>
-
-          <div class="meta-grid">
-            <div class="meta-item">
-              <span class="meta-label">Est. Time</span>
-              <strong id="estTime">15 mins</strong>
-            </div>
-            <div class="meta-item">
-              <span class="meta-label">Difficulty</span>
-              <strong id="difficulty">Easy</strong>
-            </div>
-            <div class="meta-item">
-              <span class="meta-label">Confidence</span>
-              <strong id="confidence">High</strong>
+            <div class="htimeline-right">
+              <span id="safetyBadge" class="safety-badge">Safe DIY</span>
+              <button type="button" id="backToScreen2Btn" class="btn-mini">← Change Problem</button>
             </div>
           </div>
+          <div id="horizontalTimeline" class="htimeline-track"></div>
+        </div>
 
-          <div id="safetyWarningBox" class="warning-box">
-            <strong>⚠️ Safety First:</strong>
-            <ul id="safetyList"></ul>
+        <!-- STEP 0: PREP & SAFETY OVERVIEW -->
+        <div id="prepView" class="prep-view">
+          <div class="prep-grid">
+            <div class="prep-col">
+              <div id="verdictBox" class="verdict-box"></div>
+              <div id="errorCodeBox" class="code-box hidden"></div>
+              <p id="diagnosisSummary" class="diag-summary"></p>
+              <div class="meta-grid">
+                <div class="meta-item"><span class="meta-label">Est. Time</span><strong id="estTime">15 mins</strong></div>
+                <div class="meta-item"><span class="meta-label">Difficulty</span><strong id="difficulty">Easy</strong></div>
+                <div class="meta-item"><span class="meta-label">Confidence</span><strong id="confidence">High</strong></div>
+              </div>
+            </div>
+            <div class="prep-col">
+              <div id="safetyWarningBox" class="warning-box">
+                <strong>⚠️ Safety First:</strong>
+                <ul id="safetyList"></ul>
+              </div>
+              <div class="tools-section">
+                <h3>🧰 Tools &amp; Supplies Needed</h3>
+                <div id="toolsList" class="tools-pills"></div>
+              </div>
+            </div>
           </div>
-
-          <div class="tools-section">
-            <h3>🧰 Tools &amp; Supplies Needed</h3>
-            <div id="toolsList" class="tools-pills"></div>
+          <div class="prep-footer">
+            <button type="button" id="startRepairBtn" class="btn-primary">
+              Start Guided Repair (Step 1) →
+            </button>
           </div>
         </div>
 
-        <div class="card steps-card">
-          <div class="steps-header">
-            <h2>3. Repair Timeline &amp; Visual Guide</h2>
-            <div class="timeline-nav">
-              <button type="button" id="prevStepBtn" class="btn-mini">← Prev</button>
-              <span id="progressText" class="progress-text">0 / 0 done</span>
-              <button type="button" id="nextStepBtn" class="btn-mini">Next →</button>
+        <!-- STEPS 1..N: FOCUSED 1-STEP WORKSPACE (3D DEFAULT + PHOTO TAB) -->
+        <div id="activeStepView" class="repair-workspace hidden">
+          <!-- Left: 3D Schematic (Default) + Photo Tab -->
+          <div class="visual-pane">
+            <div class="schematic-wrapper">
+              <div class="schematic-toolbar">
+                <div class="view-tabs" role="tablist">
+                  <button type="button" class="view-tab active" data-view="3d">🧊 3D</button>
+                  <button type="button" class="view-tab" data-view="photo">📷 Photo</button>
+                </div>
+                <span id="schematicPartLabel" class="schematic-label">🎯 Mitsubishi Electric Starmex</span>
+              </div>
+
+              <div id="schematic3dPane">
+                <div class="schematic-subbar">
+                  <select id="modelSelect" class="model-select" aria-label="Aircon 3D Model">
+                    <option value="mitsubishi-starmex">Mitsubishi Starmex</option>
+                    <option value="daikin-ismileeco">Daikin iSmileEco</option>
+                  </select>
+                  <button type="button" id="toggleCoverBtn" class="btn-mini">Open Cover</button>
+                  <button type="button" id="toggleExplodeBtn" class="btn-mini">Explode</button>
+                  <button type="button" id="resetViewBtn" class="btn-mini">Reset</button>
+                </div>
+                <div id="schematic3d" class="schematic-canvas"></div>
+              </div>
+
+              <div id="photoGuide" class="photo-guide hidden">
+                <div class="photo-frame">
+                  <img class="photo-img" alt="Wall-mounted split aircon indoor unit" />
+                  <div class="photo-ring"></div>
+                </div>
+                <p class="photo-note"></p>
+                <p class="photo-credit"></p>
+              </div>
             </div>
           </div>
 
-          <div class="repair-workspace">
-            <!-- Sticky Visual Pane (Photo / 3D / Both) -->
-            <div class="visual-pane">
-              <div class="schematic-wrapper">
-                <div class="schematic-toolbar">
-                  <div class="view-tabs" role="tablist">
-                    <button type="button" class="view-tab active" data-view="photo">📷 Photo</button>
-                    <button type="button" class="view-tab" data-view="3d">🧊 3D</button>
-                    <button type="button" class="view-tab" data-view="both">⊞ Both</button>
-                  </div>
-                  <span id="schematicPartLabel" class="schematic-label">🎯 Mitsubishi Electric Starmex</span>
-                </div>
+          <!-- Right: Focused Single Step Card -->
+          <div class="focused-step-pane">
+            <div id="focusedStepCard" class="focused-step-card"></div>
 
-                <div id="photoGuide" class="photo-guide">
-                  <div class="photo-frame">
-                    <img class="photo-img" alt="Wall-mounted split aircon indoor unit" />
-                    <div class="photo-ring"></div>
-                  </div>
-                  <p class="photo-note"></p>
-                  <p class="photo-credit"></p>
-                </div>
-
-                <div id="schematic3dPane" class="hidden">
-                  <div class="schematic-subbar">
-                    <select id="modelSelect" class="model-select" aria-label="Aircon 3D Model">
-                      <option value="mitsubishi-starmex">Mitsubishi Starmex</option>
-                      <option value="daikin-ismileeco">Daikin iSmileEco</option>
-                    </select>
-                    <button type="button" id="toggleCoverBtn" class="btn-mini">Open Cover</button>
-                    <button type="button" id="toggleExplodeBtn" class="btn-mini">Explode</button>
-                    <button type="button" id="resetViewBtn" class="btn-mini">Reset</button>
-                  </div>
-                  <div id="schematic3d" class="schematic-canvas"></div>
-                </div>
-
-                <p class="schematic-hint">Tap any step on the right to highlight its exact part</p>
-              </div>
+            <div id="whenToCallPro" class="pro-box hidden">
+              <strong>🛠️ When to call a technician:</strong>
+              <p id="proText"></p>
             </div>
 
-            <!-- Instructions Pane -->
-            <div class="instructions-pane">
-              <div class="progress-bar-bg">
-                <div id="progressBarFill" class="progress-bar-fill"></div>
-              </div>
-              <ol id="stepsList" class="steps-list"></ol>
-
-              <div id="whenToCallPro" class="pro-box hidden">
-                <strong>🛠️ When to call a technician:</strong>
-                <p id="proText"></p>
-              </div>
+            <div class="step-nav-bar">
+              <button type="button" id="prevStepBtn" class="btn-ghost">← Previous</button>
+              <span id="stepCounterText" class="progress-text">Step 1 of 5</span>
+              <button type="button" id="nextStepBtn" class="btn-primary btn-nav-next">Next Step →</button>
             </div>
           </div>
         </div>
@@ -237,12 +259,7 @@
         Stored locally in your browser only. Get a free key from
         <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>.
       </p>
-      <input
-        type="password"
-        id="apiKeyInput"
-        class="text-input"
-        placeholder="AIza..."
-      />
+      <input type="password" id="apiKeyInput" class="text-input" placeholder="AIza..." />
       <div class="modal-actions">
         <button id="cancelModalBtn" class="btn-ghost">Cancel</button>
         <button id="saveApiKeyBtn" class="btn-primary">Save Key</button>
