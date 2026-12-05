@@ -10,11 +10,25 @@ const STORAGE_KEY = "fixlah_gemini_api_key";
 
 let schematic3d = null;
 const schematicContainer = document.getElementById("schematic3d");
+const schematic3dPane = document.getElementById("schematic3dPane");
 const schematicPartLabel = document.getElementById("schematicPartLabel");
 const modelSelect = document.getElementById("modelSelect");
 const toggleCoverBtn = document.getElementById("toggleCoverBtn");
 const toggleExplodeBtn = document.getElementById("toggleExplodeBtn");
 const resetViewBtn = document.getElementById("resetViewBtn");
+
+// Visual pane view switcher (Photo / 3D / Both)
+document.querySelectorAll(".view-tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    const mode = tab.dataset.view;
+    document.querySelectorAll(".view-tab").forEach((t) => t.classList.toggle("active", t === tab));
+    photoGuide.classList.toggle("hidden", mode === "3d");
+    schematic3dPane.classList.toggle("hidden", mode === "photo");
+    if (mode !== "photo") {
+      ensureSchematic();
+    }
+  });
+});
 
 function ensureSchematic() {
   if (!schematic3d && schematicContainer) {

@@ -28,7 +28,7 @@ body {
 }
 
 .app {
-  max-width: 780px;
+  max-width: 1140px;
   margin: 0 auto;
   padding: 16px 16px 64px;
 }
@@ -486,8 +486,69 @@ body {
 
 .schematic-canvas {
   width: 100%;
-  height: 310px;
+  height: 270px;
   cursor: grab;
+}
+
+.repair-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.visual-pane {
+  position: sticky;
+  top: 14px;
+  z-index: 5;
+}
+
+.view-tabs {
+  display: inline-flex;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.view-tab {
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.view-tab.active {
+  background: rgba(56, 189, 248, 0.18);
+  color: var(--accent);
+}
+
+.schematic-subbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 12px;
+  background: rgba(15, 23, 42, 0.85);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+@media (max-width: 860px) {
+  .repair-workspace {
+    grid-template-columns: 1fr;
+  }
+  .visual-pane {
+    position: sticky;
+    top: 8px;
+  }
+  .schematic-canvas {
+    height: 210px;
+  }
 }
 
 .schematic-canvas:active {

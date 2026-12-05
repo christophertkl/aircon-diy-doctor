@@ -135,44 +135,61 @@
 
         <div class="card steps-card">
           <div class="steps-header">
-            <h2>2. Interactive 3D Schematic &amp; Repair Guide</h2>
+            <h2>2. Visual Guide &amp; Step-by-Step Repair</h2>
             <span id="progressText" class="progress-text">0 / 0 done</span>
           </div>
 
-          <!-- 3D Schematic Viewer -->
-          <div class="schematic-wrapper">
-            <div class="schematic-toolbar">
-              <span id="schematicPartLabel" class="schematic-label">🎯 Mitsubishi Electric Starmex (MSXY-FN/FP)</span>
-              <div class="schematic-btns">
-                <select id="modelSelect" class="model-select" aria-label="Aircon 3D Model">
-                  <option value="mitsubishi-starmex">Mitsubishi Starmex</option>
-                  <option value="daikin-ismileeco">Daikin iSmileEco</option>
-                </select>
-                <button type="button" id="toggleCoverBtn" class="btn-mini">Open Cover</button>
-                <button type="button" id="toggleExplodeBtn" class="btn-mini">Explode View</button>
-                <button type="button" id="resetViewBtn" class="btn-mini">Reset</button>
+          <div class="repair-workspace">
+            <!-- Sticky Visual Pane (Photo / 3D / Both) -->
+            <div class="visual-pane">
+              <div class="schematic-wrapper">
+                <div class="schematic-toolbar">
+                  <div class="view-tabs" role="tablist">
+                    <button type="button" class="view-tab active" data-view="photo">📷 Photo</button>
+                    <button type="button" class="view-tab" data-view="3d">🧊 3D</button>
+                    <button type="button" class="view-tab" data-view="both">⊞ Both</button>
+                  </div>
+                  <span id="schematicPartLabel" class="schematic-label">🎯 Mitsubishi Electric Starmex</span>
+                </div>
+
+                <div id="photoGuide" class="photo-guide">
+                  <div class="photo-frame">
+                    <img class="photo-img" alt="Wall-mounted split aircon indoor unit" />
+                    <div class="photo-ring"></div>
+                  </div>
+                  <p class="photo-note"></p>
+                  <p class="photo-credit"></p>
+                </div>
+
+                <div id="schematic3dPane" class="hidden">
+                  <div class="schematic-subbar">
+                    <select id="modelSelect" class="model-select" aria-label="Aircon 3D Model">
+                      <option value="mitsubishi-starmex">Mitsubishi Starmex</option>
+                      <option value="daikin-ismileeco">Daikin iSmileEco</option>
+                    </select>
+                    <button type="button" id="toggleCoverBtn" class="btn-mini">Open Cover</button>
+                    <button type="button" id="toggleExplodeBtn" class="btn-mini">Explode</button>
+                    <button type="button" id="resetViewBtn" class="btn-mini">Reset</button>
+                  </div>
+                  <div id="schematic3d" class="schematic-canvas"></div>
+                </div>
+
+                <p class="schematic-hint">Tap any step on the right to highlight its exact part</p>
               </div>
             </div>
-            <div id="schematic3d" class="schematic-canvas"></div>
-            <div id="photoGuide" class="photo-guide">
-              <div class="photo-frame">
-                <img class="photo-img" alt="Wall-mounted split aircon indoor unit" />
-                <div class="photo-ring"></div>
+
+            <!-- Instructions Pane -->
+            <div class="instructions-pane">
+              <div class="progress-bar-bg">
+                <div id="progressBarFill" class="progress-bar-fill"></div>
               </div>
-              <p class="photo-note"></p>
-              <p class="photo-credit"></p>
+              <ol id="stepsList" class="steps-list"></ol>
+
+              <div id="whenToCallPro" class="pro-box hidden">
+                <strong>🛠️ When to call a technician:</strong>
+                <p id="proText"></p>
+              </div>
             </div>
-            <p class="schematic-hint">Drag to rotate · Scroll to zoom · Tap any step below to highlight that part in 3D</p>
-          </div>
-
-          <div class="progress-bar-bg">
-            <div id="progressBarFill" class="progress-bar-fill"></div>
-          </div>
-          <ol id="stepsList" class="steps-list"></ol>
-
-          <div id="whenToCallPro" class="pro-box hidden">
-            <strong>🛠️ When to call a technician:</strong>
-            <p id="proText"></p>
           </div>
         </div>
       </section>
