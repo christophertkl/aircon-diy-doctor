@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FixLah — Aircon DIY Doctor</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">❄️</div>
+        <div>
+          <h1>FixLah</h1>
+          <p class="subtitle">Aircon DIY Maintenance &amp; Diagnostics</p>
+        </div>
+      </div>
+      <button id="apiKeyBtn" class="btn-ghost" title="Configure Gemini API Key">
+        <span id="apiStatusDot" class="dot dot-warn"></span>
+        API Key
+      </button>
+    </header>
+
+    <main class="container">
+      <!-- Capture / Upload Card -->
+      <section class="card capture-card">
+        <div class="section-header">
+          <h2>1. Show us your Aircon</h2>
+          <span class="badge">Photo or Video</span>
+        </div>
+
+        <label class="dropzone" id="dropzone" for="mediaInput">
+          <input
+            type="file"
+            id="mediaInput"
+            accept="image/*,video/*"
+            hidden
+          />
+          <div class="dropzone-empty" id="dropzoneEmpty">
+            <div class="upload-icon">📷</div>
+            <p class="dropzone-title">Tap to take a photo/video or upload</p>
+            <p class="dropzone-hint">Show error codes, blinking lights, leaking water, or filters (videos up to ~15MB)</p>
+          </div>
+          <div class="preview-wrapper hidden" id="previewWrapper">
+            <img id="imagePreview" class="media-preview hidden" alt="Aircon preview" />
+            <video id="videoPreview" class="media-preview hidden" controls playsinline></video>
+            <button type="button" id="clearMediaBtn" class="btn-clear">✕ Change</button>
+          </div>
+        </label>
+
+        <div class="field-group">
+          <label class="field-label">Quick Symptoms (optional)</label>
+          <div class="chips" id="symptomChips">
+            <button type="button" class="chip" data-symptom="Blinking light">💡 Blinking light</button>
+            <button type="button" class="chip" data-symptom="Leaking water">💧 Leaking water</button>
+            <button type="button" class="chip" data-symptom="Not cold / weak airflow">🌡️ Not cold</button>
+            <button type="button" class="chip" data-symptom="Weird noise">🔊 Weird noise</button>
+            <button type="button" class="chip" data-symptom="Error code on remote">📟 Error code</button>
+            <button type="button" class="chip" data-symptom="Bad smell">👃 Bad smell</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="notesInput">Brand / Model or Extra Details (optional)</label>
+          <input
+            type="text"
+            id="notesInput"
+            class="text-input"
+            placeholder="e.g., Daikin Inverter, remote shows U4, dripping from right side"
+          />
+        </div>
+
+        <div class="actions-row">
+          <button id="diagnoseBtn" class="btn-primary">
+            <span class="btn-text">🔍 Diagnose &amp; Generate Fix Guide</span>
+            <span class="spinner hidden" id="loadingSpinner"></span>
+          </button>
+        </div>
+
+        <div class="demo-bar">
+          <span class="demo-label">No video handy? Try a demo:</span>
+          <button type="button" class="btn-demo" data-demo="leak">💧 Leaking Indoor Unit</button>
+          <button type="button" class="btn-demo" data-demo="blink">💡 Blinking Timer LED</button>
+          <button type="button" class="btn-demo" data-demo="warm">🌡️ Blowing Warm Air</button>
+        </div>
+      </section>
+
+      <!-- Error Banner -->
+      <div id="errorBanner" class="error-banner hidden"></div>
+
+      <!-- Result Section -->
+      <section id="resultSection" class="result-section hidden">
+        <div class="card diagnosis-card">
+          <div class="diag-top">
+            <div>
+              <span id="applianceTag" class="appliance-tag">Split-Unit Aircon</span>
+              <h2 id="diagnosisTitle" class="diag-title">Diagnosis Title</h2>
+            </div>
+            <span id="safetyBadge" class="safety-badge">Safe DIY</span>
+          </div>
+
+          <p id="diagnosisSummary" class="diag-summary"></p>
+
+          <div class="meta-grid">
+            <div class="meta-item">
+              <span class="meta-label">Est. Time</span>
+              <strong id="estTime">15 mins</strong>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Difficulty</span>
+              <strong id="difficulty">Easy</strong>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Confidence</span>
+              <strong id="confidence">High</strong>
+            </div>
+          </div>
+
+          <div id="safetyWarningBox" class="warning-box">
+            <strong>⚠️ Safety First:</strong>
+            <ul id="safetyList"></ul>
+          </div>
+
+          <div class="tools-section">
+            <h3>🧰 Tools &amp; Supplies Needed</h3>
+            <div id="toolsList" class="tools-pills"></div>
+          </div>
+        </div>
+
+        <div class="card steps-card">
+          <div class="steps-header">
+            <h2>2. Step-by-Step Repair Guide</h2>
+            <span id="progressText" class="progress-text">0 / 0 done</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div id="progressBarFill" class="progress-bar-fill"></div>
+          </div>
+          <ol id="stepsList" class="steps-list"></ol>
+
+          <div id="whenToCallPro" class="pro-box hidden">
+            <strong>🛠️ When to call a technician:</strong>
+            <p id="proText"></p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- API Key Modal -->
+  <div id="apiModal" class="modal hidden">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+    <div class="modal-content card">
+      <h3>Gemini API Key</h3>
+      <p class="modal-desc">
+        Stored locally in your browser only. Get a free key from
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>.
+      </p>
+      <input
+        type="password"
+        id="apiKeyInput"
+        class="text-input"
+        placeholder="AIza..."
+      />
+      <div class="modal-actions">
+        <button id="cancelModalBtn" class="btn-ghost">Cancel</button>
+        <button id="saveApiKeyBtn" class="btn-primary">Save Key</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
