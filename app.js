@@ -869,11 +869,33 @@ function renderResult(data) {
         : "";
     const visual = STEP_VISUALS[step.part] || STEP_VISUALS.chassis;
 
-    const refImgHtml = step.refImage
+    const PART_REF_IMAGES = {
+      isolator: {
+        src: "img/ref-isolator-off.jpg",
+        caption: "20A DP Aircon wall isolator switch flipped OFF with indicator light completely dark."
+      },
+      filters: {
+        src: "img/ref-filters-slide.jpg",
+        caption: "Grip both bottom tabs and slide the curved mesh filter downward and forward out of its track."
+      },
+      drain_tray: {
+        src: "img/ref-drain-tray-algae.jpg",
+        caption: "Example of standing water and jelly-like algae/biofilm clogging the condensate drain tray beneath the evaporator coils."
+      },
+      drain_pipe: {
+        src: "img/ref-drain-vacuum.jpg",
+        caption: "Wrap a damp microfiber rag tightly around a wet/dry vacuum nozzle to seal it over the PVC drain pipe outlet."
+      }
+    };
+
+    const refSrc = step.refImage || PART_REF_IMAGES[step.part]?.src;
+    const refCap = step.refCaption || PART_REF_IMAGES[step.part]?.caption;
+
+    const refImgHtml = refSrc
       ? `<div class="step-ref-box">
           <div class="step-ref-label">👁️ What to look for</div>
-          <img class="step-ref-img" src="${escapeHtml(step.refImage)}" alt="${escapeHtml(step.refCaption || step.title)}" />
-          ${step.refCaption ? `<p class="step-ref-caption">${escapeHtml(step.refCaption)}</p>` : ""}
+          <img class="step-ref-img" src="${escapeHtml(refSrc)}" alt="${escapeHtml(refCap || step.title)}" />
+          ${refCap ? `<p class="step-ref-caption">${escapeHtml(refCap)}</p>` : ""}
         </div>`
       : "";
 
