@@ -64,6 +64,7 @@ export function getStepCacheKey({ appliance, step, partName, svgCaption, refImag
     step?.detail || "",
     step?.safetyPrecaution || "",
     step?.part || "",
+    step?.motionDesc || "",
     partName || "",
     svgCaption || "",
     refImageSrc || "",
@@ -96,6 +97,7 @@ export async function verifyStepAccuracy({
   }
 
   const motionDesc =
+    step?.motionDesc ||
     PART_3D_MOTION_DESC[step?.part] ||
     "Highlights the general indoor split-unit aircon chassis.";
 

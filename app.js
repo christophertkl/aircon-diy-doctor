@@ -299,10 +299,13 @@ const DEMO_RESULTS = {
     steps: [
       {
         title: "Switch off the aircon using the remote",
-        detail: "Press the Power button on your remote and wait until the horizontal vane closes completely and the fan stops spinning.",
-        safetyPrecaution: "Do not flip the wall switch while the compressor is still running at full load.",
+        detail: "Point your remote at the right-side IR receiver, press Power OFF, and wait ~15 seconds until the indicator LED turns off and the louver closes completely.",
+        safetyPrecaution: "Do not flip the wall isolator switch while the compressor is still running at full load; use the remote first.",
         tip: "Waiting ~15 seconds lets the louvers park safely.",
-        part: "louver"
+        part: "pcb",
+        svgCaption: "Point the remote at the right-side receiver, press Power OFF, and wait until the indicator LED goes dark.",
+        refImage: "img/ref-pcb-led.jpg",
+        refCaption: "Point the remote at the right-side IR receiver/LED window to power the unit down cleanly before cutting wall power."
       },
       {
         title: "Flip the 20A wall isolator switch OFF",
@@ -314,9 +317,10 @@ const DEMO_RESULTS = {
       {
         title: "Place a towel and bucket directly beneath the unit",
         detail: "Spread a dry towel on the floor or furniture underneath the aircon and set a small bucket below the dripping edge.",
-        safetyPrecaution: "Keep the floor around your step stool dry to prevent slipping.",
+        safetyPrecaution: "Confirm the wall isolator is OFF and keep the floor around your step stool dry to prevent slipping.",
         tip: "Standing water inside the tray can spill as soon as you lift the cover.",
-        part: "chassis"
+        part: "chassis",
+        svgCaption: "Place a dry towel and small bucket directly beneath the indoor unit to catch trapped water."
       },
       {
         title: "Lift the front cover panel until it clicks open",
@@ -334,9 +338,9 @@ const DEMO_RESULTS = {
       },
       {
         title: "Inspect the condensate drain tray with a flashlight",
-        detail: "Shine a flashlight into the narrow trough directly below the metal coils. Look for standing water or jelly-like algae buildup.",
-        safetyPrecaution: "Do not touch the thin aluminum fins or let water drip toward the right-side PCB box.",
-        tip: "Gently dab away excess standing water with a microfiber cloth.",
+        detail: "With the wall isolator still OFF, shine a flashlight into the narrow trough directly below the metal coils. Look for standing water or jelly-like algae buildup.",
+        safetyPrecaution: "Confirm the wall isolator switch remains OFF, do not touch the sharp aluminum fins, and keep water strictly away from the right-side PCB box.",
+        tip: "Gently dab away excess standing water with a dry microfiber cloth.",
         part: "drain_tray",
         refImage: "img/ref-drain-tray-algae.jpg",
         refCaption: "Example of standing water and jelly-like algae/biofilm clogging the condensate drain tray beneath the evaporator coils."
@@ -357,10 +361,15 @@ const DEMO_RESULTS = {
       },
       {
         title: "Reinsert dry filters, close panel, and test Cool mode",
-        detail: "Slide the completely dry mesh filters back into their tracks, lower the front panel until both sides click shut, flip the wall isolator ON, and run Cool mode for 15 minutes.",
-        safetyPrecaution: "Make sure your hands and the exterior casing are completely dry before flipping the isolator switch ON.",
+        detail: "With the wall isolator still OFF, slide the completely dry mesh filters back into their tracks, lower the front panel until both sides click shut, then dry your hands, flip the wall isolator ON, and run Cool mode for 15 minutes.",
+        safetyPrecaution: "Keep the wall isolator OFF while reinserting filters and closing the panel; ensure your hands and the exterior casing are completely dry before switching power ON.",
         tip: "Check under the unit after 15 minutes to confirm zero dripping.",
-        part: "panel"
+        part: "panel",
+        closeCover: true,
+        motionDesc: "Lowers the front cover panel smoothly down along its top hinges until it clicks closed over the unit.",
+        svgCaption: "Lower the front cover evenly until both bottom corners click shut, then switch the wall isolator ON.",
+        refImage: "img/starmex-ref.jpg",
+        refCaption: "Closed indoor unit with the front panel seated flush on both sides before restoring power."
       }
     ],
     whenToCallPro:
@@ -390,26 +399,33 @@ const DEMO_RESULTS = {
       {
         title: "Read the exact error code from the remote",
         detail: "Point the remote at the indoor unit, press and hold the 'Cancel' (Daikin) or 'Check' button for 5 seconds until '00' appears, then tap it repeatedly until you hear a long beep.",
+        safetyPrecaution: "No need to open the unit—perform this check using the remote control only.",
         tip: "Note down the 2-character code (e.g., U4, A6, E7) shown on the remote.",
         part: "pcb"
       },
       {
         title: "Perform a hard power reset",
         detail: "Switch off the wall isolator switch for at least 5 full minutes to discharge the inverter capacitors, then switch it back on.",
+        safetyPrecaution: "Ensure your hands are completely dry before operating the wall isolator switch.",
         tip: "This clears temporary voltage-spike faults.",
         part: "isolator"
       },
       {
         title: "Clean clogged air filters",
-        detail: "Open the front panel, remove the mesh filters, rinse off dust, dry completely, and reinstall.",
+        detail: "Switch off the wall isolator, lift the front panel, slide out both mesh filters downward and forward, rinse under cool water (<50°C), dry completely in the shade, and reinstall.",
+        safetyPrecaution: "Confirm the wall isolator switch is OFF before opening the front panel, and avoid touching sharp aluminum fins.",
         tip: "Blocked airflow can overheat the indoor fan motor and trigger protection shutdowns.",
         part: "filters"
       },
       {
-        title: "Check outdoor unit clearance",
-        detail: "Visually inspect the outdoor condenser unit to ensure nothing is blocking the fan or airflow.",
-        tip: "Keep at least 30cm clearance around the outdoor unit.",
-        part: "chassis"
+        title: "Check indoor unit airflow clearance and surroundings",
+        detail: "Visually inspect around the indoor unit to ensure curtains, shelves, or obstructions are not blocking the top intake or bottom air outlet.",
+        safetyPrecaution: "Visual check only—never open the outdoor condenser unit or touch any wiring.",
+        tip: "Keep at least 30 cm of unobstructed clearance around the indoor unit and ensure outdoor airflow is clear from a safe distance.",
+        part: "chassis",
+        svgCaption: "Ensure at least 30 cm of clear space around the indoor unit's air intake and discharge.",
+        refImage: "img/starmex-ref.jpg",
+        refCaption: "Closed wall-mounted indoor unit with unobstructed clearance above the top intake and below the bottom discharge."
       }
     ],
     whenToCallPro:
@@ -433,20 +449,26 @@ const DEMO_RESULTS = {
     toolsNeeded: ["Aircon remote", "Water & soft brush", "Dry towel"],
     steps: [
       {
-        title: "Verify remote control settings",
-        detail: "Check that the remote is set to 'Cool' (snowflake icon), not 'Fan' or 'Dry', and set the temperature to 22°C or lower.",
+        title: "Verify remote control settings and indicator LED",
+        detail: "Point the remote at the right-side receiver, confirm the remote is set to 'Cool' (snowflake icon) rather than 'Fan' or 'Dry', set temperature to 22°C or lower, and confirm the green Operation LED is steady.",
+        safetyPrecaution: "Adjust settings using the remote control only—do not open the unit or force the motorized louver by hand while powered on.",
         tip: "Wait 3–5 minutes for the outdoor compressor to kick in.",
-        part: "louver"
+        part: "pcb",
+        svgCaption: "Point the remote at the right-side IR receiver to confirm Cool mode (snowflake) and a steady Operation LED.",
+        refImage: "img/ref-pcb-led.jpg",
+        refCaption: "Point the aircon remote at the right-side receiver window and verify the steady green Operation LED."
       },
       {
         title: "Clean the indoor mesh filters",
-        detail: "Power off, lift the front cover, remove the filters, wash away dust buildup, and dry them before reinserting.",
+        detail: "Switch off the wall isolator, lift the front cover, slide both mesh filters downward and forward out of their tracks, wash under cool water (<50°C), and dry completely before reinserting.",
+        safetyPrecaution: "Confirm the wall isolator switch is OFF before lifting the panel, and avoid brushing your knuckles against sharp metal fins.",
         tip: "Clean filters every 2–4 weeks in humid climates.",
         part: "filters"
       },
       {
         title: "Inspect evaporator coils for frost or heavy dust",
-        detail: "Look behind the filters at the metal fins. If dusty, gently brush vertically; if iced over, leave the unit off to thaw.",
+        detail: "With power still OFF, visually inspect the silver aluminum fins behind the filters. If iced over, leave the unit off to thaw and call a technician; if lightly dusty, gently brush vertically with a soft dry brush.",
+        safetyPrecaution: "Keep the wall isolator OFF, never touch the sharp aluminum fins with bare hands, and never use chemical coil-cleaning sprays.",
         tip: "Ice on the coils usually means low refrigerant or severely blocked airflow.",
         part: "coils"
       }
@@ -482,8 +504,8 @@ const DEMO_RESULTS = {
       },
       {
         title: "Check the air filters and the air inlet and outlet",
-        detail: "Open the front panel and check the filters and the air inlet and outlet for blockages. Clean them if they are dusty.",
-        safetyPrecaution: "Use a stable step stool.",
+        detail: "With the wall isolator OFF, lift the front panel, slide out the mesh filters downward and forward, and check the filters and air inlet/outlet for dust blockages. Rinse under cool water (<50°C) and dry completely before reinserting.",
+        safetyPrecaution: "Confirm the wall isolator switch is OFF before opening the front panel, use a stable step stool, and avoid touching sharp aluminum fins.",
         tip: "",
         part: "filters"
       },
@@ -943,7 +965,7 @@ function renderResult(data) {
       stepIndex: stepNum,
       totalSteps: steps.length,
       partName: PART_NAMES[step?.part] || step?.part || "Indoor Unit",
-      svgCaption: visual.caption,
+      svgCaption: step?.svgCaption || visual.caption,
       refImageSrc: step?.refImage || PART_REF_IMAGES[step?.part]?.src || "",
       refCaption: step?.refCaption || PART_REF_IMAGES[step?.part]?.caption || ""
     };
@@ -1142,12 +1164,13 @@ function renderResult(data) {
     s3d.setModel(modelSelect.value);
     if (step?.part) {
       const label = s3d.focusPart(step.part);
+      if (step.closeCover) {
+        s3d.isCoverOpen = false;
+      }
       schematicPartLabel.textContent = `🎯 ${label}`;
       showPhotoPart(photoGuide, step.part);
-      if (s3d.isCoverOpen) {
-        toggleCoverBtn.textContent = "Close Cover";
-        toggleCoverBtn.classList.add("active");
-      }
+      toggleCoverBtn.textContent = s3d.isCoverOpen ? "Close Cover" : "Open Cover";
+      toggleCoverBtn.classList.toggle("active", s3d.isCoverOpen);
     }
 
     const partBadge =
@@ -1172,7 +1195,7 @@ function renderResult(data) {
       <div class="focused-step-title">${escapeHtml(step.title)}${partBadge}</div>
       <div class="step-detail">${escapeHtml(step.detail)}</div>
       ${refImgHtml}
-      <div class="step-visual-cue">${visual.svg}<div class="step-visual-caption">${escapeHtml(visual.caption)}</div></div>
+      <div class="step-visual-cue">${visual.svg}<div class="step-visual-caption">${escapeHtml(step.svgCaption || visual.caption)}</div></div>
       ${step.safetyPrecaution ? `<div class="step-safety">⚠️ <strong>Safety:</strong> ${escapeHtml(step.safetyPrecaution)}</div>` : ""}
       ${step.tip ? `<div class="step-tip">💡 Tip: ${escapeHtml(step.tip)}</div>` : ""}
       ${renderAccuracyGateHtml(currentStepIdx)}
