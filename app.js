@@ -8,6 +8,24 @@ photoGuide.querySelector(".photo-img").src = PHOTO.src;
 photoGuide.querySelector(".photo-credit").innerHTML = PHOTO.credit;
 
 const STORAGE_KEY = "fixlah_gemini_api_key";
+let serverKeyAvailable = false;
+
+function hasApiAccess() {
+  return Boolean(localStorage.getItem(STORAGE_KEY) || serverKeyAvailable);
+}
+
+async function detectServerKey() {
+  try {
+    const res = await fetch("/api/config", { cache: "no-store" });
+    if (res.ok) {
+      const cfg = await res.json();
+      serverKeyAvailable = Boolean(cfg.serverKeyConfigured);
+      updateApiStatus();
+    }
+  } catch {
+    serverKeyAvailable = false;
+  }
+}
 
 let schematic3d = null;
 const schematicContainer = document.getElementById("schematic3d");
@@ -92,7 +110,7 @@ async function speakText(text) {
   const mySeq = speakSeq;
 
   const apiKey = localStorage.getItem(STORAGE_KEY);
-  if (!apiKey) {
+  if (!apiKey && !serverKeyAvailable) {
     speakWithBrowserFallback(text);
     return;
   }
@@ -101,8 +119,11 @@ async function speakText(text) {
     let audioUrl = ttsCache.get(text);
     if (!audioUrl) {
       if (voiceToggleBtn) voiceToggleBtn.textContent = "⏳ Voice...";
+      const ttsUrl = apiKey
+        ? `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`
+        : "/api/tts";
       const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`,
+        ttsUrl,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -514,7 +535,7 @@ const DEMO_RESULTS = {
 
 function updateApiStatus() {
   const key = localStorage.getItem(STORAGE_KEY);
-  if (key) {
+  if (key || serverKeyAvailable) {
     apiStatusDot.classList.remove("dot-warn");
     apiStatusDot.classList.add("dot-ok");
   } else {
@@ -544,6 +565,7 @@ saveApiKeyBtn.addEventListener("click", () => {
     localStorage.removeItem(STORAGE_KEY);
   }
   updateApiStatus();
+detectServerKey();
   closeModal();
   if (typeof onApiKeySaved === "function") onApiKeySaved();
 });
@@ -651,7 +673,7 @@ diagnoseBtn.addEventListener("click", async () => {
   hideError();
 
   const apiKey = localStorage.getItem(STORAGE_KEY);
-  if (!apiKey) {
+  if (!apiKey && !serverKeyAvailable) {
     openModal();
     showError("Please add your Gemini API key first (or click one of the Demo buttons below).");
     return;
@@ -730,8 +752,11 @@ Return ONLY valid JSON matching this exact schema:
 
     parts.push({ text: prompt });
 
+    const diagnoseUrl = apiKey
+      ? `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`
+      : "/api/diagnose";
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,
+      diagnoseUrl,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -994,8 +1019,7 @@ function renderResult(data) {
   }
 
   function renderAccuracyGateHtml(stepNum) {
-    const apiKey = localStorage.getItem(STORAGE_KEY);
-    if (!apiKey) {
+    if (!hasApiAccess()) {
       return `<div id="stepAccuracyGate" class="accuracy-gate accuracy-gate-idle">
         <button type="button" class="accuracy-gate-btn" data-action="open-key">
           <span>🛡️ Accuracy Gate (Decisions API)</span>
@@ -1072,7 +1096,7 @@ function renderResult(data) {
 
   async function verifySingleStep(stepNum) {
     const apiKey = localStorage.getItem(STORAGE_KEY);
-    if (!apiKey || stepNum < 1 || stepNum > steps.length) return;
+    if ((!apiKey && !serverKeyAvailable) || stepNum < 1 || stepNum > steps.length) return;
 
     const payload = buildVerifyPayload(stepNum);
     const cached = getCachedVerification(payload);
@@ -1091,7 +1115,7 @@ function renderResult(data) {
     refreshActiveStepGate(stepNum);
 
     try {
-      const result = await verifyStepAccuracy({ apiKey, ...payload });
+      const result = await verifyStepAccuracy({ apiKey, useServerProxy: serverKeyAvailable, ...payload });
       stepVerifications.set(stepNum, result);
     } catch (err) {
       stepVerifications.set(stepNum, { error: err.message || "Request failed" });
@@ -1104,8 +1128,7 @@ function renderResult(data) {
 
   if (verifyAllStepsBtn) {
     verifyAllStepsBtn.onclick = async () => {
-      const apiKey = localStorage.getItem(STORAGE_KEY);
-      if (!apiKey) {
+      if (!hasApiAccess()) {
         openModal();
         return;
       }
@@ -1195,7 +1218,7 @@ function renderResult(data) {
     `;
 
     bindAccuracyGateEvents(currentStepIdx);
-    if (localStorage.getItem(STORAGE_KEY) && !stepVerifications.get(currentStepIdx)?.status) {
+    if (hasApiAccess() && !stepVerifications.get(currentStepIdx)?.status) {
       verifySingleStep(currentStepIdx);
     }
 
@@ -1266,3 +1289,4 @@ function escapeHtml(str) {
 }
 
 updateApiStatus();
+detectServerKey();

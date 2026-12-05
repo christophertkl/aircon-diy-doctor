@@ -78,6 +78,7 @@ export function getCachedVerification(params) {
 
 export async function verifyStepAccuracy({
   apiKey,
+  useServerProxy = false,
   appliance,
   step,
   stepIndex,
@@ -87,7 +88,7 @@ export async function verifyStepAccuracy({
   refImageSrc,
   refCaption
 }) {
-  if (!apiKey) {
+  if (!apiKey && !useServerProxy) {
     throw new Error("Missing Gemini API key");
   }
 
@@ -199,12 +200,13 @@ export async function verifyStepAccuracy({
     }
   };
 
-  const res = await fetch(DECISIONS_ENDPOINT, {
+  const endpoint = apiKey ? DECISIONS_ENDPOINT : "/api/decisions";
+  const headers = { "Content-Type": "application/json" };
+  if (apiKey) headers["x-goog-api-key"] = apiKey;
+
+  const res = await fetch(endpoint, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": apiKey
-    },
+    headers,
     body: JSON.stringify({
       model: DECISION_MODEL,
       input: inputBlocks,
