@@ -212,7 +212,9 @@ const DEMO_RESULTS = {
         detail: "Shine a flashlight into the narrow trough directly below the metal coils. Look for standing water or jelly-like algae buildup.",
         safetyPrecaution: "Do not touch the thin aluminum fins or let water drip toward the right-side PCB box.",
         tip: "Gently dab away excess standing water with a microfiber cloth.",
-        part: "drain_tray"
+        part: "drain_tray",
+        refImage: "img/ref-drain-tray-algae.jpg",
+        refCaption: "Example of standing water and jelly-like algae/biofilm clogging the condensate drain tray beneath the evaporator coils."
       },
       {
         title: "Locate the drain pipe outlet and seal the vacuum nozzle",
@@ -828,10 +830,19 @@ function renderResult(data) {
         : "";
     const visual = STEP_VISUALS[step.part] || STEP_VISUALS.chassis;
 
+    const refImgHtml = step.refImage
+      ? `<div class="step-ref-box">
+          <div class="step-ref-label">👁️ What to look for</div>
+          <img class="step-ref-img" src="${escapeHtml(step.refImage)}" alt="${escapeHtml(step.refCaption || step.title)}" />
+          ${step.refCaption ? `<p class="step-ref-caption">${escapeHtml(step.refCaption)}</p>` : ""}
+        </div>`
+      : "";
+
     focusedStepCard.innerHTML = `
       <div class="focused-step-kicker">Step ${currentStepIdx} of ${steps.length}</div>
       <div class="focused-step-title">${escapeHtml(step.title)}${partBadge}</div>
       <div class="step-detail">${escapeHtml(step.detail)}</div>
+      ${refImgHtml}
       <div class="step-visual-cue">${visual.svg}<div class="step-visual-caption">${escapeHtml(visual.caption)}</div></div>
       ${step.safetyPrecaution ? `<div class="step-safety">⚠️ <strong>Safety:</strong> ${escapeHtml(step.safetyPrecaution)}</div>` : ""}
       ${step.tip ? `<div class="step-tip">💡 Tip: ${escapeHtml(step.tip)}</div>` : ""}

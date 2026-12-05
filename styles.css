@@ -1114,3 +1114,33 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+.step-ref-box {
+  margin-top: 10px;
+  background: #0b1222;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.step-ref-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--accent);
+  padding: 6px 10px;
+  background: rgba(56, 189, 248, 0.08);
+  border-bottom: 1px solid var(--border);
+}
+
+.step-ref-img {
+  display: block;
+  width: 100%;
+  max-height: 175px;
+  object-fit: cover;
+}
+
+.step-ref-caption {
+  font-size: 0.76rem;
+  color: var(--muted);
+  padding: 6px 10px;
+}
