@@ -677,3 +677,32 @@ body {
 .hidden {
   display: none !important;
 }
+
+/* Safety verdict (ADR-005) */
+.verdict-box { border-radius: var(--radius); padding: 12px 14px; margin: 12px 0; border: 1px solid var(--border); }
+.verdict-head { font-weight: 700; font-size: 1.05rem; }
+.verdict-reason { margin: 6px 0 0; color: var(--text); }
+.verdict-stop { margin-top: 8px; font-size: 0.92rem; }
+.verdict-stop ul { margin: 4px 0 0 18px; padding: 0; }
+.verdict-green { background: rgba(34,197,94,0.12); border-color: var(--success); }
+.verdict-amber { background: rgba(245,158,11,0.12); border-color: var(--warn); }
+.verdict-red { background: rgba(239,68,68,0.14); border-color: var(--danger); }
+/* Verified error code (ADR-005) */
+.code-box { border-radius: var(--radius); padding: 10px 14px; margin: 10px 0; background: var(--surface-2); border: 1px solid var(--border); font-size: 0.92rem; }
+.code-box p { margin: 6px 0; }
+.code-box a { color: var(--accent); }
+.code-badge { font-weight: 700; }
+.code-verified { border-color: var(--success); }
+.code-unknown { border-color: var(--warn); }
+.code-firstaid { color: var(--muted); }
+/* Real-photo guide (ADR-006) */
+.photo-guide { margin-top: 10px; }
+.photo-frame { position: relative; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); }
+.photo-img { display: block; width: 100%; height: auto; }
+.photo-ring { position: absolute; display: none; transform: translate(-50%, -50%); border: 4px solid var(--danger); border-radius: 50%; box-shadow: 0 0 0 3px rgba(0,0,0,0.45), 0 0 18px rgba(239,68,68,0.8); pointer-events: none; }
+.photo-ring-hidden { border-style: dashed; border-color: var(--warn); box-shadow: 0 0 0 3px rgba(0,0,0,0.45), 0 0 18px rgba(245,158,11,0.8); }
+.photo-ring.pulse { animation: ringPulse 1.2s ease-out 2; }
+@keyframes ringPulse { 0% { transform: translate(-50%,-50%) scale(1.5); opacity: 0; } 100% { transform: translate(-50%,-50%) scale(1); opacity: 1; } }
+.photo-note { margin: 8px 0 2px; font-weight: 600; }
+.photo-credit { margin: 0; font-size: 0.75rem; color: var(--muted); }
+.photo-credit a { color: var(--muted); }

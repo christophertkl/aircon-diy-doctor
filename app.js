@@ -1,4 +1,10 @@
 import { AirconSchematic3D, MODEL_REGISTRY } from "./schematic3d.js";
+import { lookupErrorCode } from "./errorCodes.js";
+import { PHOTO, showPhotoPart } from "./photoGuide.js";
+
+const photoGuide = document.getElementById("photoGuide");
+photoGuide.querySelector(".photo-img").src = PHOTO.src;
+photoGuide.querySelector(".photo-credit").innerHTML = PHOTO.credit;
 
 const STORAGE_KEY = "fixlah_gemini_api_key";
 
@@ -83,6 +89,8 @@ const DEMO_RESULTS = {
     summary:
       "Water dripping from the indoor aircon unit is most commonly caused by algae, dust, or slime blocking the condensate drain pipe, causing water to back up and overflow the drain tray.",
     safetyLevel: "Safe DIY",
+    riskReason: "Only the drain path is involved. No live electrics, refrigerant or outdoor unit work.",
+    stopIf: ["You see ice on the coils", "The drain tray is cracked", "Water reaches the PCB on the right side"],
     estimatedTime: "20–30 mins",
     difficulty: "Easy",
     confidence: "High",
@@ -144,6 +152,8 @@ const DEMO_RESULTS = {
     summary:
       "A blinking green/orange timer light on split-unit aircons (such as Daikin or Mitsubishi) typically signals either a severely restricted filter/airflow issue or a communication/thermistor fault.",
     safetyLevel: "Caution",
+    riskReason: "A reset and filter clean are safe. A blinking LED can also mean a compressor or PCB fault, which is not DIY.",
+    stopIf: ["The blinking returns right after a 5-minute reset", "You smell burning", "The isolator switch trips"],
     estimatedTime: "15 mins",
     difficulty: "Easy",
     confidence: "Medium",
@@ -191,6 +201,8 @@ const DEMO_RESULTS = {
     summary:
       "When the indoor fan runs normally but the air isn't cold, the most common DIY-fixable causes are wrong remote mode, severely clogged filters, or a tripped outdoor breaker.",
     safetyLevel: "Safe DIY",
+    riskReason: "Remote settings and filters are user-serviceable parts.",
+    stopIf: ["You see frost on the copper pipes", "The outdoor unit runs but the air stays warm"],
     estimatedTime: "15 mins",
     difficulty: "Easy",
     confidence: "High",
@@ -221,6 +233,49 @@ const DEMO_RESULTS = {
     ],
     whenToCallPro:
       "If the outdoor unit runs but air stays warm, or you see frost on the copper pipes, you likely have a refrigerant leak and need a licensed technician."
+  },
+  sharp: {
+    appliance: "Sharp Inverter Split-Unit Aircon",
+    brand: "Sharp",
+    errorCode: "9-4",
+    title: "Error 9-4: 4-Way Valve Error or Gas Leak",
+    summary:
+      "The unit stopped and the self-diagnosis shows 9-4. Sharp lists this code as a 4-way valve error or a gas (refrigerant) leak. A homeowner can do the power reset and the filter check, but refrigerant work needs a licensed technician.",
+    safetyLevel: "Call a Pro",
+    riskReason: "A possible refrigerant leak. Refrigerant handling needs a licensed technician and special equipment.",
+    stopIf: ["The code returns after one reset", "You hear hissing or see oil stains on the pipe joints"],
+    estimatedTime: "10 mins (checks only)",
+    difficulty: "Easy",
+    confidence: "Medium",
+    safetyWarnings: [
+      "Do not open the outdoor unit or touch the refrigerant pipe joints.",
+      "Switch off at the isolator before you open the front panel."
+    ],
+    toolsNeeded: ["Aircon remote", "Soft brush"],
+    steps: [
+      {
+        title: "Power off at the isolator and wait over 1 minute",
+        detail: "Switch off at the wall isolator. Wait more than 1 minute before you switch on again.",
+        safetyPrecaution: "Keep your hands dry when you operate the switch.",
+        tip: "Write down the code first so you can tell the technician.",
+        part: "isolator"
+      },
+      {
+        title: "Check the air filters and the air inlet and outlet",
+        detail: "Open the front panel and check the filters and the air inlet and outlet for blockages. Clean them if they are dusty.",
+        safetyPrecaution: "Use a stable step stool.",
+        tip: "",
+        part: "filters"
+      },
+      {
+        title: "Restart and watch for the code",
+        detail: "Switch on and run Cool mode. If 9-4 returns, stop using the unit and book a technician.",
+        safetyPrecaution: "Do not keep restarting the unit. Repeated restarts with low refrigerant can damage the compressor.",
+        tip: "",
+        part: "pcb"
+      }
+    ],
+    whenToCallPro: "If 9-4 returns after one reset, call Sharp service or a licensed aircon technician to check for a refrigerant leak."
   }
 };
 
@@ -395,12 +450,18 @@ Analyze the provided photo/video (including any visible error codes, blinking LE
 User-selected symptoms: ${symptomsText}
 User notes / model: ${notesText}
 
+Use "Call a Pro" for any refrigerant, compressor, outdoor-unit internal, or live-electrical work.
+
 Return ONLY valid JSON matching this exact schema:
 {
   "appliance": "string (e.g., Daikin Split-Unit Aircon)",
   "title": "string (concise diagnosis title)",
   "summary": "string (2-3 sentence plain-English explanation of what is likely wrong)",
+  "brand": "string (aircon brand if visible or stated, else empty)",
+  "errorCode": "string (error code exactly as shown on the display or remote, else empty)",
   "safetyLevel": "Safe DIY" | "Caution" | "Call a Pro",
+  "riskReason": "string (one sentence: why this safety level)",
+  "stopIf": ["string (a sign that means stop DIY now and call a technician)"],
   "estimatedTime": "string (e.g., 15–20 mins)",
   "difficulty": "Easy" | "Medium" | "Hard",
   "confidence": "High" | "Medium" | "Low",
@@ -487,6 +548,31 @@ function renderResult(data) {
     safetyBadge.classList.add("safety-caution");
   }
 
+  const verdict = document.getElementById("verdictBox");
+  const vClass = level.toLowerCase().includes("safe") ? "verdict-green" : level.toLowerCase().includes("pro") ? "verdict-red" : "verdict-amber";
+  const vHead = vClass === "verdict-green" ? "🟢 You can do this yourself" : vClass === "verdict-red" ? "🔴 Call a technician" : "🟡 Do the safe checks, then decide";
+  verdict.className = `verdict-box ${vClass}`;
+  verdict.innerHTML = `<div class="verdict-head">${vHead}</div>
+    ${data.riskReason ? `<p class="verdict-reason">${escapeHtml(data.riskReason)}</p>` : ""}
+    ${(data.stopIf || []).length ? `<div class="verdict-stop"><strong>Stop and call a pro if:</strong><ul>${data.stopIf.map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ul></div>` : ""}`;
+
+  const codeBox = document.getElementById("errorCodeBox");
+  const hit = lookupErrorCode(data.brand, data.errorCode);
+  if (hit.status === "verified") {
+    codeBox.className = "code-box code-verified";
+    codeBox.innerHTML = `<span class="code-badge">✅ Verified code ${escapeHtml(hit.brand)} ${escapeHtml(hit.code)}</span>
+      <p><strong>Manufacturer meaning:</strong> ${escapeHtml(hit.meaning)}</p>
+      <p class="code-firstaid">${escapeHtml(hit.firstAid)}</p>
+      <a href="${hit.source}" target="_blank" rel="noopener">Official ${escapeHtml(hit.brand)} code list</a>`;
+  } else if (hit.status === "unknown") {
+    codeBox.className = "code-box code-unknown";
+    codeBox.innerHTML = `<span class="code-badge">⚠️ Code ${escapeHtml(hit.code)} not verified</span>
+      <p>${hit.brandCovered ? "This code is not in the official table we hold for this brand. Check the code again on the display." : "We do not hold an official table for this brand yet. Check the code in your unit's manual."}</p>`;
+  } else {
+    codeBox.className = "code-box hidden";
+    codeBox.innerHTML = "";
+  }
+
   const safetyList = document.getElementById("safetyList");
   safetyList.innerHTML = "";
   (data.safetyWarnings || []).forEach((w) => {
@@ -541,6 +627,7 @@ function renderResult(data) {
   if (steps[0]?.part) {
     const label = s3d.focusPart(steps[0].part);
     schematicPartLabel.textContent = `🎯 ${label}`;
+    showPhotoPart(photoGuide, steps[0].part);
   } else {
     s3d.resetView();
   }
@@ -581,6 +668,7 @@ function renderResult(data) {
       if (step.part) {
         const label = s3d.focusPart(step.part);
         schematicPartLabel.textContent = `🎯 ${label}`;
+        showPhotoPart(photoGuide, step.part);
         if (s3d.isCoverOpen) {
           toggleCoverBtn.textContent = "Close Cover";
           toggleCoverBtn.classList.add("active");

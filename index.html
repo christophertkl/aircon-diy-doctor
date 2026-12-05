@@ -83,6 +83,7 @@
           <button type="button" class="btn-demo" data-demo="leak">💧 Leaking Indoor Unit</button>
           <button type="button" class="btn-demo" data-demo="blink">💡 Blinking Timer LED</button>
           <button type="button" class="btn-demo" data-demo="warm">🌡️ Blowing Warm Air</button>
+          <button type="button" class="btn-demo" data-demo="sharp">🔴 Sharp Error 9-4</button>
         </div>
       </section>
 
@@ -100,7 +101,11 @@
             <span id="safetyBadge" class="safety-badge">Safe DIY</span>
           </div>
 
+          <div id="verdictBox" class="verdict-box"></div>
+
           <p id="diagnosisSummary" class="diag-summary"></p>
+
+          <div id="errorCodeBox" class="code-box hidden"></div>
 
           <div class="meta-grid">
             <div class="meta-item">
@@ -149,6 +154,14 @@
               </div>
             </div>
             <div id="schematic3d" class="schematic-canvas"></div>
+            <div id="photoGuide" class="photo-guide">
+              <div class="photo-frame">
+                <img class="photo-img" alt="Wall-mounted split aircon indoor unit" />
+                <div class="photo-ring"></div>
+              </div>
+              <p class="photo-note"></p>
+              <p class="photo-credit"></p>
+            </div>
             <p class="schematic-hint">Drag to rotate · Scroll to zoom · Tap any step below to highlight that part in 3D</p>
           </div>
 

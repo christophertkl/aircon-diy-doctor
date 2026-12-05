@@ -56,3 +56,19 @@ Track key product, UX, and technical decisions made during **JustBuildLah** so b
 - **Context:** A generic blockout aircon isn't faithful enough for real DIY maintenance; users need model-specific visual cues (front panel contour, branding, LED placement, filter strips).
 - **Decision:** Introduce `MODEL_REGISTRY` in `schematic3d.js` starting with `mitsubishi-starmex` and `daikin-ismileeco`, add a `#modelSelect` switcher in the 3D toolbar, and auto-select the matching 3D model when Gemini's diagnosis identifies Daikin or Mitsubishi.
 - **Consequences / Next Steps:** Easy to add more brands/models (or swap in `.glb` assets) by adding entries to `MODEL_REGISTRY`.
+
+## ADR-006: Safety Verdict Banner & Verified Error-Code Table
+- **Date:** 2026-12-05
+- **Author(s):** Team FixLah
+- **Status:** Accepted
+- **Context:** Judges and users will ask "Is it safe to DIY?" and "Is the AI right about the code?". Gemini can misread or invent an error-code meaning.
+- **Decision:** Extend the Gemini JSON schema with `brand`, `errorCode`, `riskReason` and `stopIf`. Show a green/amber/red verdict banner with "stop and call a pro if" signs. Check the code against an offline table copied from official manufacturer pages (`errorCodes.js`); show "Verified" with the official meaning and source link, or "Not verified". Add a Sharp 9-4 demo preset.
+- **Consequences / Next Steps:** Only Sharp (41 codes, from global.sharp) is in the table; the Panasonic page refused automated fetch. Add Daikin, Mitsubishi and Panasonic only from official sources, never from memory.
+
+## ADR-007: Real-Photo Part Locator Beside the 3D Schematic
+- **Date:** 2026-12-05
+- **Author(s):** Team FixLah
+- **Status:** Accepted
+- **Context:** The 3D model shows where a part is, but it does not look like a real unit. Users need to match the step to their own aircon.
+- **Decision:** Show a CC BY-SA 4.0 photo of a real wall split unit (Wikimedia Commons, Dinkun Chen) under the 3D model. Each step circles its part: a solid red circle for visible parts, a dashed amber circle for parts behind the cover, and a text note for the isolator (not on the unit). Credits are in `img/CREDITS.md` and under the photo.
+- **Consequences / Next Steps:** No free photo shows the inside parts (filters, coils, drain tray, PCB). Replace them with the team's own photos of an open unit. Do not use manufacturer or shop photos.
