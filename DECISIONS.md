@@ -72,3 +72,11 @@ Track key product, UX, and technical decisions made during **JustBuildLah** so b
 - **Context:** The 3D model shows where a part is, but it does not look like a real unit. Users need to match the step to their own aircon.
 - **Decision:** Show a CC BY-SA 4.0 photo of a real wall split unit (Wikimedia Commons, Dinkun Chen) under the 3D model. Each step circles its part: a solid red circle for visible parts, a dashed amber circle for parts behind the cover, and a text note for the isolator (not on the unit). Credits are in `img/CREDITS.md` and under the photo.
 - **Consequences / Next Steps:** No free photo shows the inside parts (filters, coils, drain tray, PCB). Replace them with the team's own photos of an open unit. Do not use manufacturer or shop photos.
+
+## ADR-008: Strict Accuracy Standard for Diagrams, 3D Animations, and Reference Images
+- **Date:** 2026-12-05 12:58
+- **Author(s):** Team FixLah
+- **Status:** Accepted
+- **Context:** Inaccurate visuals (wrong brand photo, uncalibrated hotspot circles, or 3D animations moving parts in the wrong direction such as filters sliding upward instead of downward) actively mislead users during DIY maintenance and undermine trust.
+- **Decision:** Enforce a strict accuracy standard across the repo (`AGENTS.md` Rule #6): reference images must match the exact model, hotspot coordinates must be visually verified on the image, 3D animations and SVG cues must match real physical removal/assembly directions, and error codes must be verified against official manufacturer tables or flagged as unverified.
+- **Consequences / Next Steps:** Any new appliance or model added to the repo must pass a visual & motion accuracy check before being merged to `main`.

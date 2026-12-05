@@ -29,3 +29,8 @@ Open `http://localhost:8080`.
 3. **Log significant choices:** Whenever you change the stack, add a new appliance/model, change the Gemini JSON schema, or alter UX flow, append an entry to `DECISIONS.md`.
 4. **Never commit secrets:** Gemini API keys stay in browser `localStorage` (`fixlah_gemini_api_key`) or untracked `.env` files — never hardcode keys in committed files.
 5. **Keep Demo Mode working:** Any new appliance or UI feature should include at least one offline demo preset so the pitch works even on flaky event Wi-Fi.
+6. **Diagrams, 3D motions, and reference images MUST be physically accurate:**
+   - Every reference photo/illustration must match the **exact selected brand & model** (never substitute a different brand or decades-old unit).
+   - Every hotspot circle (`photoGuide.js`) must be visually inspected and calibrated against the actual image file.
+   - Every 3D animation (`schematic3d.js`) and inline SVG cue (`app.js`) must match the real-world physical motion described in the text (e.g., split-unit mesh filters slide **downward and forward** out of their angled tracks, front panels lift upward from the bottom corners).
+   - Never guess or fabricate error-code meanings—only cite verified official manufacturer tables (`errorCodes.js`) or explicitly mark codes as unverified.
