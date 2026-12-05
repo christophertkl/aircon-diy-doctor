@@ -1,6 +1,10 @@
-// High-Fidelity 3D Mitsubishi Electric Starmex (MSXY-FN / MSXY-FP) Schematic
+// High-Fidelity 3D Aircon Schematic Registry
+// Delegates Mitsubishi Electric Starmex to the sculpted HDB PBR interactive engine (sim/starmexViewer.js)
+// while keeping Daikin iSmileEco and Sharp Inverter on the lightweight procedural schematic.
 import * as THREE from "https://esm.sh/three@0.170.0";
 import { OrbitControls } from "https://esm.sh/three@0.170.0/examples/jsm/controls/OrbitControls.js";
+import { AirconViewer } from "./sim/starmexViewer.js";
+import { PARTS as STARMEX_PARTS } from "./sim/starmexData.js";
 
 function createLogoTexture(modelId) {
   const canvas = document.createElement("canvas");
@@ -143,29 +147,112 @@ export class AirconSchematic3D {
     this.activePart = null;
     this.isExploded = false;
     this.isCoverOpen = false;
+    this.isXray = false;
+    this.isLeaking = false;
     this.clock = new THREE.Clock();
 
-    this.initScene();
-    this.buildModel(this.modelId);
-    this.animate();
+    // Two clean visual layers inside container: PBR Starmex viewer + Legacy Daikin/Sharp canvas
+    this.container.innerHTML = "";
+    this.container.style.position = "relative";
+
+    this.starmexHost = document.createElement("div");
+    this.starmexHost.style.cssText = "position:absolute;inset:0;width:100%;height:100%;";
+    this.legacyHost = document.createElement("div");
+    this.legacyHost.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:none;";
+    this.container.appendChild(this.starmexHost);
+    this.container.appendChild(this.legacyHost);
+
+    this.starmexViewer = null;
+    this.legacyInitialized = false;
+
+    this._activateEngineForModel(this.modelId);
+  }
+
+  _usePbrStarmex() {
+    return this.modelId === "mitsubishi-starmex";
+  }
+
+  _ensureStarmexViewer() {
+    if (!this.starmexViewer) {
+      this.starmexViewer = new AirconViewer(this.starmexHost, {
+        partsMetadata: STARMEX_PARTS,
+        cameraProfile: "embedded"
+      });
+      this.starmexViewer.setMode("schematic");
+      this.starmexViewer.setLeaking(this.isLeaking);
+      this.starmexViewer.setXrayMode(this.isXray);
+    }
+    return this.starmexViewer;
+  }
+
+  _ensureLegacyScene() {
+    if (!this.legacyInitialized) {
+      this.legacyInitialized = true;
+      this.initScene();
+      this.buildModel(this.modelId);
+      this.animate();
+    }
+  }
+
+  _activateEngineForModel(modelId) {
+    if (modelId === "mitsubishi-starmex") {
+      this.starmexHost.style.display = "block";
+      this.legacyHost.style.display = "none";
+      const v = this._ensureStarmexViewer();
+      v.setMode("schematic");
+      v.setLeaking(this.isLeaking);
+      v.setXrayMode(this.isXray);
+      v.setSchematicCoverOpen(this.isCoverOpen);
+      v.setSchematicExploded(this.isExploded);
+      requestAnimationFrame(() => {
+        const w = this.starmexHost.clientWidth;
+        const h = this.starmexHost.clientHeight;
+        if (w > 0 && h > 0) {
+          v.camera.aspect = w / h;
+          v.camera.updateProjectionMatrix();
+          v.renderer.setSize(w, h);
+        }
+      });
+    } else {
+      this.starmexHost.style.display = "none";
+      this.legacyHost.style.display = "block";
+      this._ensureLegacyScene();
+      this.buildModel(modelId);
+    }
   }
 
   setModel(modelId) {
     const nextId = MODEL_REGISTRY[modelId] ? modelId : "mitsubishi-starmex";
-    if (nextId === this.modelId && this.root) return MODEL_REGISTRY[this.modelId].name;
+    const changed = nextId !== this.modelId;
     this.modelId = nextId;
-    const prevPart = this.activePart;
-    this.buildModel(this.modelId);
-    if (prevPart) this.focusPart(prevPart);
+    if (changed) {
+      this._activateEngineForModel(this.modelId);
+    }
+    if (this.activePart) this.focusPart(this.activePart);
     return MODEL_REGISTRY[this.modelId].name;
   }
 
+  setLeaking(flag) {
+    this.isLeaking = Boolean(flag);
+    if (this.starmexViewer) {
+      this.starmexViewer.setLeaking(this.isLeaking);
+    }
+  }
+
+  toggleXray() {
+    this.isXray = !this.isXray;
+    if (this.starmexViewer) {
+      this.starmexViewer.setXrayMode(this.isXray);
+    }
+    return this.isXray;
+  }
+
   initScene() {
-    const width = this.container.clientWidth || 640;
-    const height = this.container.clientHeight || 340;
+    const width = this.legacyHost.clientWidth || this.container.clientWidth || 640;
+    const height = this.legacyHost.clientHeight || this.container.clientHeight || 340;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x0b1222);
+    this.scene.background = new THREE.Color(0xe8eef5);
 
     this.camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
     this.camera.position.set(0.85, 0.65, 4.35);
@@ -174,9 +261,9 @@ export class AirconSchematic3D {
     this.renderer.setSize(width, height);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
-    this.container.innerHTML = "";
-    this.container.appendChild(this.renderer.domElement);
+    this.renderer.toneMappingExposure = 1.02;
+    this.legacyHost.innerHTML = "";
+    this.legacyHost.appendChild(this.renderer.domElement);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
@@ -185,33 +272,33 @@ export class AirconSchematic3D {
     this.controls.maxDistance = 8.0;
     this.controls.target.set(0, -0.05, 0);
 
-    // Studio-style lighting
-    const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 0.9);
+    // Bright daylight studio lighting matching FixLah clean light theme
+    const hemi = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 1.15);
     this.scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+    const keyLight = new THREE.DirectionalLight(0xfffbeb, 1.3);
     keyLight.position.set(4, 6, 5);
     this.scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0x38bdf8, 0.55);
+    const fillLight = new THREE.DirectionalLight(0xbae6fd, 0.55);
     fillLight.position.set(-4, 2, 3);
     this.scene.add(fillLight);
 
-    // Subtle blueprint grid
-    const grid = new THREE.GridHelper(10, 24, 0x1e3a5f, 0x132038);
+    // Clean light architectural grid
+    const grid = new THREE.GridHelper(10, 24, 0xcbd5e1, 0xdbe4ee);
     grid.position.y = -1.2;
     this.scene.add(grid);
 
     this.resizeObserver = new ResizeObserver(() => {
-      const w = this.container.clientWidth;
-      const h = this.container.clientHeight;
+      const w = this.legacyHost.clientWidth;
+      const h = this.legacyHost.clientHeight;
       if (w > 0 && h > 0) {
         this.camera.aspect = w / h;
         this.camera.updateProjectionMatrix();
         this.renderer.setSize(w, h);
       }
     });
-    this.resizeObserver.observe(this.container);
+    this.resizeObserver.observe(this.legacyHost);
   }
 
   registerPart(key, group, label) {
@@ -476,11 +563,22 @@ export class AirconSchematic3D {
     this.registerPart("isolator", isoGroup, "20A Wall Isolator Switch");
   }
 
-  focusPart(partKey) {
+  focusPart(partKey, { closeCover = false } = {}) {
+    this.activePart = partKey || null;
+
+    if (this._usePbrStarmex()) {
+      const v = this._ensureStarmexViewer();
+      const label = v.focusFixLahPart(partKey, { closeCover });
+      this.isCoverOpen = v.schematicCoverOpen;
+      return label;
+    }
+
     this.activePart = this.parts[partKey] ? partKey : null;
 
     const internalParts = ["filters", "coils", "drain_tray", "pcb", "panel"];
-    if (internalParts.includes(this.activePart)) {
+    if (closeCover) {
+      this.isCoverOpen = false;
+    } else if (internalParts.includes(this.activePart)) {
       this.isCoverOpen = true;
     }
 
@@ -501,21 +599,37 @@ export class AirconSchematic3D {
   toggleExplode() {
     this.isExploded = !this.isExploded;
     if (this.isExploded) this.isCoverOpen = true;
+    if (this._usePbrStarmex() && this.starmexViewer) {
+      this.starmexViewer.setSchematicExploded(this.isExploded);
+    }
     return this.isExploded;
   }
 
   toggleCover() {
     this.isCoverOpen = !this.isCoverOpen;
+    if (this._usePbrStarmex() && this.starmexViewer) {
+      this.starmexViewer.setSchematicCoverOpen(this.isCoverOpen);
+    }
     return this.isCoverOpen;
   }
 
   resetView() {
     this.isExploded = false;
     this.isCoverOpen = false;
+    this.isXray = false;
     this.focusPart(null);
-    this.camera.position.set(0.85, 0.65, 4.35);
-    this.controls.target.set(0, -0.05, 0);
-    this.controls.update();
+    if (this._usePbrStarmex() && this.starmexViewer) {
+      this.starmexViewer.setXrayMode(false);
+      this.starmexViewer.setSchematicCoverOpen(false);
+      this.starmexViewer.setSchematicExploded(false);
+      this.starmexViewer.resetCamera();
+      return;
+    }
+    if (this.camera && this.controls) {
+      this.camera.position.set(0.85, 0.65, 4.35);
+      this.controls.target.set(0, -0.05, 0);
+      this.controls.update();
+    }
   }
 
   animate() {

@@ -1,7 +1,8 @@
-import { AirconSchematic3D, MODEL_REGISTRY } from "./schematic3d.js?v=2";
+import { AirconSchematic3D, MODEL_REGISTRY } from "./schematic3d.js?v=5";
 import { lookupErrorCode } from "./errorCodes.js";
 import { PHOTO, showPhotoPart } from "./photoGuide.js";
 import { verifyStepAccuracy, getCachedVerification } from "./decisionVerifier.js";
+import { PracticeLabController } from "./sim/practiceLab.js?v=5";
 
 const photoGuide = document.getElementById("photoGuide");
 photoGuide.querySelector(".photo-img").src = PHOTO.src;
@@ -175,11 +176,55 @@ const activeStepView = document.getElementById("activeStepView");
 const horizontalTimeline = document.getElementById("horizontalTimeline");
 const focusedStepCard = document.getElementById("focusedStepCard");
 const toggleCoverBtn = document.getElementById("toggleCoverBtn");
+const toggleExplodeBtn = document.getElementById("toggleExplodeBtn");
+const toggleXrayBtn = document.getElementById("toggleXrayBtn");
 const resetViewBtn = document.getElementById("resetViewBtn");
+
+const appShell = document.getElementById("appShell");
+const wizardContainer = document.getElementById("wizardContainer");
+const wizardStepper = document.getElementById("wizardStepper");
+const practiceLabSection = document.getElementById("practiceLabSection");
+const modeDiagnoseBtn = document.getElementById("modeDiagnoseBtn");
+const modePracticeBtn = document.getElementById("modePracticeBtn");
+const quickPracticeBtn = document.getElementById("quickPracticeBtn");
+const prepPractice3dBtn = document.getElementById("prepPractice3dBtn");
 
 let currentStepIdx = 0; // 0 = Prep, 1..N = Repair steps
 let currentStepsData = [];
+let currentDiagnosisMeta = { missionKey: "quick_wash", isLeak: false };
 let onApiKeySaved = null;
+
+const practiceLab = new PracticeLabController(practiceLabSection, {
+  onBackToRepair: () => setAppMode("diagnose")
+});
+
+function setAppMode(mode, { practiceMission = "exploded", returnContext = null } = {}) {
+  const isPractice = mode === "practice";
+  if (isPractice) stopSpeaking();
+  modeDiagnoseBtn?.classList.toggle("active", !isPractice);
+  modeDiagnoseBtn?.setAttribute("aria-selected", String(!isPractice));
+  modePracticeBtn?.classList.toggle("active", isPractice);
+  modePracticeBtn?.setAttribute("aria-selected", String(isPractice));
+
+  wizardContainer?.classList.toggle("hidden", isPractice);
+  wizardStepper?.classList.toggle("hidden", isPractice);
+  practiceLabSection?.classList.toggle("hidden", !isPractice);
+  appShell?.classList.toggle("is-practice-mode", isPractice);
+
+  if (isPractice) {
+    practiceLab.open({ mode: practiceMission, returnContext });
+  }
+}
+
+modeDiagnoseBtn?.addEventListener("click", () => setAppMode("diagnose"));
+modePracticeBtn?.addEventListener("click", () => setAppMode("practice", { practiceMission: "exploded" }));
+quickPracticeBtn?.addEventListener("click", () => setAppMode("practice", { practiceMission: "exploded" }));
+prepPractice3dBtn?.addEventListener("click", () => {
+  setAppMode("practice", {
+    practiceMission: currentDiagnosisMeta.missionKey || "quick_wash",
+    returnContext: "Back to Prep & Safety"
+  });
+});
 
 function showScreen(num) {
   if (num !== 3) stopSpeaking();
@@ -206,6 +251,7 @@ backToScreen1Btn?.addEventListener("click", () => showScreen(1));
 backToScreen2Btn?.addEventListener("click", () => showScreen(2));
 brandHomeBtn?.addEventListener("click", () => {
   hideError();
+  setAppMode("diagnose");
   showScreen(1);
 });
 
@@ -220,10 +266,17 @@ primaryModelSelect?.addEventListener("change", () => {
   }
 });
 
-// Visual pane view switcher (Photo / 3D / Both)
+// Visual pane view switcher (3D / Practice / Photo)
 document.querySelectorAll(".view-tab").forEach((tab) => {
   tab.addEventListener("click", () => {
     const mode = tab.dataset.view;
+    if (mode === "practice") {
+      setAppMode("practice", {
+        practiceMission: currentDiagnosisMeta.missionKey || "quick_wash",
+        returnContext: currentStepIdx > 0 ? `Back to Step ${currentStepIdx}` : "Back to Guided Repair"
+      });
+      return;
+    }
     document.querySelectorAll(".view-tab").forEach((t) => t.classList.toggle("active", t === tab));
     photoGuide.classList.toggle("hidden", mode === "3d");
     schematic3dPane.classList.toggle("hidden", mode === "photo");
@@ -244,6 +297,9 @@ modelSelect?.addEventListener("change", () => {
   const s = ensureSchematic();
   const name = s.setModel(modelSelect.value);
   schematicPartLabel.textContent = `🎯 ${name}`;
+  if (toggleXrayBtn) {
+    toggleXrayBtn.classList.toggle("hidden", modelSelect.value !== "mitsubishi-starmex");
+  }
 });
 
 toggleCoverBtn.addEventListener("click", () => {
@@ -253,11 +309,29 @@ toggleCoverBtn.addEventListener("click", () => {
   toggleCoverBtn.classList.toggle("active", open);
 });
 
+toggleExplodeBtn?.addEventListener("click", () => {
+  const s = ensureSchematic();
+  const exp = s.toggleExplode();
+  toggleExplodeBtn.classList.toggle("active", exp);
+  toggleExplodeBtn.textContent = exp ? "Assemble" : "Explode";
+});
+
+toggleXrayBtn?.addEventListener("click", () => {
+  const s = ensureSchematic();
+  const xr = s.toggleXray();
+  toggleXrayBtn.classList.toggle("active", xr);
+});
+
 resetViewBtn.addEventListener("click", () => {
   const s = ensureSchematic();
   s.resetView();
   toggleCoverBtn.textContent = "Open Cover";
   toggleCoverBtn.classList.remove("active");
+  if (toggleExplodeBtn) {
+    toggleExplodeBtn.textContent = "Explode";
+    toggleExplodeBtn.classList.remove("active");
+  }
+  toggleXrayBtn?.classList.remove("active");
   const activeName = MODEL_REGISTRY[modelSelect.value]?.name || "Mitsubishi Electric Starmex";
   schematicPartLabel.textContent = `🎯 ${activeName}`;
 });
@@ -883,7 +957,16 @@ function renderResult(data) {
   };
 
   wizStep3.disabled = false;
+  setAppMode("diagnose");
   showScreen(3);
+
+  const diagText = `${data.title || ""} ${data.summary || ""}`.toLowerCase();
+  const isLeakDiag = /leak|drip|drain|overflow|water/.test(diagText);
+  const isDeepDiag = /blink|led|coil|slime|algae|sensor|timer/.test(diagText) && !isLeakDiag;
+  currentDiagnosisMeta = {
+    isLeak: isLeakDiag,
+    missionKey: isLeakDiag ? "leak_fix" : isDeepDiag ? "deep_clean" : "quick_wash"
+  };
 
   const applianceLower = (data.appliance || primaryModelSelect?.value || "").toLowerCase();
   if (applianceLower.includes("daikin")) {
@@ -893,43 +976,46 @@ function renderResult(data) {
   } else if (applianceLower.includes("mitsubishi") || applianceLower.includes("starmex")) {
     modelSelect.value = "mitsubishi-starmex";
   }
+  if (toggleXrayBtn) {
+    toggleXrayBtn.classList.toggle("hidden", modelSelect.value !== "mitsubishi-starmex");
+  }
 
   const STEP_VISUALS = {
     isolator: {
       caption: "Flip the 20A wall isolator rocker DOWN to OFF until the indicator light goes out.",
-      svg: `<svg viewBox="0 0 64 48" fill="none"><rect x="14" y="6" width="36" height="36" rx="4" stroke="#94a3b8" stroke-width="2" fill="#1e293b"/><rect x="26" y="14" width="12" height="20" rx="2" fill="#ef4444"/><path d="M56 14v18m0 0-5-5m5 5 5-5" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+      svg: `<svg viewBox="0 0 64 48" fill="none"><rect x="14" y="6" width="36" height="36" rx="5" stroke="#94a3b8" stroke-width="2" fill="#ffffff"/><rect x="26" y="14" width="12" height="20" rx="2" fill="#dc2626"/><path d="M56 14v18m0 0-5-5m5 5 5-5" stroke="#0284c7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`
     },
     panel: {
       caption: "Lift the front panel gently from both bottom corners until it clicks open.",
-      svg: `<svg viewBox="0 0 64 48" fill="none"><rect x="8" y="18" width="48" height="20" rx="3" stroke="#94a3b8" stroke-width="2" fill="#1e293b"/><path d="M10 18l8-10h28l8 10" stroke="#38bdf8" stroke-width="2" fill="rgba(56,189,248,0.15)"/><path d="M32 34V12m0 0-5 5m5-5 5 5" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/></svg>`
+      svg: `<svg viewBox="0 0 64 48" fill="none"><rect x="8" y="18" width="48" height="20" rx="3" stroke="#94a3b8" stroke-width="2" fill="#ffffff"/><path d="M10 18l8-10h28l8 10" stroke="#0284c7" stroke-width="2" fill="#e0f2fe"/><path d="M32 34V12m0 0-5 5m5-5 5 5" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round"/></svg>`
     },
     filters: {
       caption: "Slide both mesh filters outward, rinse under cool water (<50°C), and dry in the shade.",
-      svg: `<svg viewBox="0 0 64 48" fill="none"><rect x="10" y="10" width="20" height="26" rx="2" stroke="#38bdf8" stroke-width="2" fill="rgba(56,189,248,0.15)"/><path d="M14 14v18M20 14v18M26 14v18M12 18h16M12 24h16M12 30h16" stroke="#38bdf8" stroke-width="1"/><path d="M36 23h18m0 0-5-5m5 5-5 5" stroke="#22c55e" stroke-width="2.2" stroke-linecap="round"/></svg>`
+      svg: `<svg viewBox="0 0 64 48" fill="none"><rect x="10" y="10" width="20" height="26" rx="2" stroke="#0284c7" stroke-width="2" fill="#e0f2fe"/><path d="M14 14v18M20 14v18M26 14v18M12 18h16M12 24h16M12 30h16" stroke="#0284c7" stroke-width="1"/><path d="M36 23h18m0 0-5-5m5 5-5 5" stroke="#059669" stroke-width="2.4" stroke-linecap="round"/></svg>`
     },
     coils: {
       caption: "Inspect behind the filters—never touch the sharp aluminum fins with bare hands.",
-      svg: `<svg viewBox="0 0 64 48" fill="none"><rect x="10" y="10" width="44" height="28" rx="3" stroke="#94a3b8" stroke-width="2" fill="#1e293b"/><path d="M16 14v20M22 14v20M28 14v20M34 14v20M40 14v20M46 14v20" stroke="#cbd5e1" stroke-width="1.8"/><circle cx="50" cy="12" r="6" fill="#f59e0b"/><path d="M50 9v3.5M50 14.5v.5" stroke="#0b1120" stroke-width="1.8" stroke-linecap="round"/></svg>`
+      svg: `<svg viewBox="0 0 64 48" fill="none"><rect x="10" y="10" width="44" height="28" rx="3" stroke="#94a3b8" stroke-width="2" fill="#f8fafc"/><path d="M16 14v20M22 14v20M28 14v20M34 14v20M40 14v20M46 14v20" stroke="#64748b" stroke-width="1.8"/><circle cx="50" cy="12" r="6" fill="#d97706"/><path d="M50 9v3.5M50 14.5v.5" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/></svg>`
     },
     drain_tray: {
       caption: "Shine a flashlight into the bottom trough; keep water strictly away from the right-side PCB.",
-      svg: `<svg viewBox="0 0 64 48" fill="none"><path d="M10 26h44v8a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4v-8z" stroke="#38bdf8" stroke-width="2" fill="rgba(56,189,248,0.18)"/><path d="M20 12l4 8m8-10v10m12-8-4 8" stroke="#fde047" stroke-width="2" stroke-linecap="round"/></svg>`
+      svg: `<svg viewBox="0 0 64 48" fill="none"><path d="M10 26h44v8a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4v-8z" stroke="#0284c7" stroke-width="2" fill="#e0f2fe"/><path d="M20 12l4 8m8-10v10m12-8-4 8" stroke="#d97706" stroke-width="2.2" stroke-linecap="round"/></svg>`
     },
     drain_pipe: {
       caption: "Seal a wet/dry vacuum nozzle with a rag over the drain pipe exit for 15–20 seconds.",
-      svg: `<svg viewBox="0 0 64 48" fill="none"><path d="M12 10v20a6 6 0 0 0 6 6h14" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/><path d="M36 36h18m-6-5 6 5-6 5" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+      svg: `<svg viewBox="0 0 64 48" fill="none"><path d="M12 10v20a6 6 0 0 0 6 6h14" stroke="#64748b" stroke-width="5" stroke-linecap="round"/><path d="M36 36h18m-6-5 6 5-6 5" stroke="#0284c7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`
     },
     louver: {
       caption: "Verify Cool mode (snowflake) and ensure the horizontal vanes click firmly into place.",
-      svg: `<svg viewBox="0 0 64 48" fill="none"><rect x="8" y="10" width="48" height="14" rx="3" stroke="#94a3b8" stroke-width="2" fill="#1e293b"/><path d="M12 28h40" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/><path d="M22 33l-3 7m13-7v7m10-7 3 7" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/></svg>`
+      svg: `<svg viewBox="0 0 64 48" fill="none"><rect x="8" y="10" width="48" height="14" rx="3" stroke="#94a3b8" stroke-width="2" fill="#ffffff"/><path d="M12 28h40" stroke="#0284c7" stroke-width="3" stroke-linecap="round"/><path d="M22 33l-3 7m13-7v7m10-7 3 7" stroke="#0284c7" stroke-width="2" stroke-linecap="round"/></svg>`
     },
     pcb: {
       caption: "Point the remote at the right-side LED window and note the blink pattern or error code.",
-      svg: `<svg viewBox="0 0 64 48" fill="none"><rect x="12" y="10" width="16" height="28" rx="3" stroke="#94a3b8" stroke-width="2" fill="#1e293b"/><circle cx="20" cy="20" r="2.5" fill="#38bdf8"/><path d="M34 20c3-3 3 9 0 6m6-9c4-4 4 14 0 10" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/><circle cx="52" cy="24" r="4" fill="#22c55e"/></svg>`
+      svg: `<svg viewBox="0 0 64 48" fill="none"><rect x="12" y="10" width="16" height="28" rx="3" stroke="#94a3b8" stroke-width="2" fill="#ffffff"/><circle cx="20" cy="20" r="2.5" fill="#0284c7"/><path d="M34 20c3-3 3 9 0 6m6-9c4-4 4 14 0 10" stroke="#0284c7" stroke-width="2" stroke-linecap="round"/><circle cx="52" cy="24" r="4" fill="#059669"/></svg>`
     },
     chassis: {
       caption: "Check overall airflow clearance (at least 30 cm clear around the unit).",
-      svg: `<svg viewBox="0 0 64 48" fill="none"><rect x="12" y="14" width="40" height="20" rx="3" stroke="#38bdf8" stroke-width="2" fill="#1e293b"/><path d="M8 24H3m58 0h-5M32 6v5m0 26v5" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/></svg>`
+      svg: `<svg viewBox="0 0 64 48" fill="none"><rect x="12" y="14" width="40" height="20" rx="3" stroke="#0284c7" stroke-width="2" fill="#ffffff"/><path d="M8 24H3m58 0h-5M32 6v5m0 26v5" stroke="#64748b" stroke-width="2" stroke-linecap="round"/></svg>`
     }
   };
 
@@ -1178,11 +1264,9 @@ function renderResult(data) {
     const step = steps[currentStepIdx - 1];
     const s3d = ensureSchematic();
     s3d.setModel(modelSelect.value);
+    s3d.setLeaking(currentDiagnosisMeta.isLeak && currentStepIdx < steps.length);
     if (step?.part) {
-      const label = s3d.focusPart(step.part);
-      if (step.closeCover) {
-        s3d.isCoverOpen = false;
-      }
+      const label = s3d.focusPart(step.part, { closeCover: Boolean(step.closeCover) });
       schematicPartLabel.textContent = `🎯 ${label}`;
       showPhotoPart(photoGuide, step.part);
       toggleCoverBtn.textContent = s3d.isCoverOpen ? "Close Cover" : "Open Cover";

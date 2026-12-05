@@ -3,11 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FixLah — Aircon DIY Doctor</title>
-  <link rel="stylesheet" href="styles.css" />
+  <title>FixLah — Aircon DIY Maintenance Simulator</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230284c7'/><text x='16' y='22' text-anchor='middle' font-size='18' fill='white'>❄</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=5" />
 </head>
 <body>
-  <div class="app">
+  <div class="app" id="appShell">
     <header class="topbar">
       <button type="button" id="brandHomeBtn" class="brand" title="Back to main page">
         <div class="logo">❄️</div>
@@ -17,20 +21,31 @@
         </div>
       </button>
 
-      <!-- Wizard Stepper -->
-      <nav class="wizard-stepper" aria-label="Setup progress">
-        <button type="button" class="wiz-step active" data-screen="1">
-          <span class="wiz-num">1</span> Model
-        </button>
-        <span class="wiz-sep">›</span>
-        <button type="button" class="wiz-step" data-screen="2">
-          <span class="wiz-num">2</span> Problem
-        </button>
-        <span class="wiz-sep">›</span>
-        <button type="button" class="wiz-step" data-screen="3" id="wizStep3" disabled>
-          <span class="wiz-num">3</span> Repair
-        </button>
-      </nav>
+      <!-- Top-Level Mode Switcher + Wizard Stepper -->
+      <div class="topbar-center">
+        <div class="mode-switcher" role="tablist" aria-label="App Mode">
+          <button type="button" id="modeDiagnoseBtn" class="mode-pill active" role="tab" aria-selected="true">
+            🩺 Diagnose &amp; Guide
+          </button>
+          <button type="button" id="modePracticeBtn" class="mode-pill" role="tab" aria-selected="false">
+            🛠️ Practice 3D
+          </button>
+        </div>
+
+        <nav class="wizard-stepper" id="wizardStepper" aria-label="Setup progress">
+          <button type="button" class="wiz-step active" data-screen="1">
+            <span class="wiz-num">1</span> Model
+          </button>
+          <span class="wiz-sep">›</span>
+          <button type="button" class="wiz-step" data-screen="2">
+            <span class="wiz-num">2</span> Problem
+          </button>
+          <span class="wiz-sep">›</span>
+          <button type="button" class="wiz-step" data-screen="3" id="wizStep3" disabled>
+            <span class="wiz-num">3</span> Repair
+          </button>
+        </nav>
+      </div>
 
       <button id="apiKeyBtn" class="btn-ghost" title="Configure Gemini API Key">
         <span id="apiStatusDot" class="dot dot-warn"></span>
@@ -40,11 +55,17 @@
 
     <div id="errorBanner" class="error-banner hidden"></div>
 
-    <main class="container">
+    <!-- ============================================================ -->
+    <!-- WIZARD CONTAINER (SCREENS 1–3)                               -->
+    <!-- ============================================================ -->
+    <main class="container" id="wizardContainer">
       <!-- SCREEN 1: MODEL SELECTION -->
       <section id="screen1" class="wizard-screen card">
         <div class="section-header">
-          <h2>1. Select or Identify Your Aircon Model</h2>
+          <div>
+            <span class="eyebrow">STEP 1 OF 3</span>
+            <h2>Select or Identify Your Aircon Model</h2>
+          </div>
           <span class="badge">Dropdown · Search · Photo</span>
         </div>
 
@@ -80,7 +101,7 @@
           <input type="file" id="mediaInput" accept="image/*,video/*" hidden />
           <div class="dropzone-empty" id="dropzoneEmpty">
             <span class="upload-icon-sm">📷</span>
-            <span><strong>Identify by Photo/Video</strong> — tap to snap or upload your unit / error code</span>
+            <span><strong>Identify by Photo or Video</strong> — tap to snap or upload your unit or error code</span>
           </div>
           <div class="preview-wrapper hidden" id="previewWrapper">
             <img id="imagePreview" class="media-preview hidden" alt="Aircon preview" />
@@ -89,7 +110,10 @@
           </div>
         </label>
 
-        <div class="screen-footer">
+        <div class="screen-footer screen-footer-split">
+          <button type="button" id="quickPracticeBtn" class="btn-secondary">
+            🛠️ Open 3D Practice Lab
+          </button>
           <button type="button" id="toScreen2Btn" class="btn-primary">
             Continue to Problem Selection →
           </button>
@@ -100,7 +124,8 @@
       <section id="screen2" class="wizard-screen card hidden">
         <div class="section-header">
           <div>
-            <h2>2. What's the Problem?</h2>
+            <span class="eyebrow">STEP 2 OF 3</span>
+            <h2>What's the Problem?</h2>
             <p class="subtitle" id="selectedModelSummary">Model: Mitsubishi Electric Starmex (MSXY-FN/FP)</p>
           </div>
           <button type="button" id="backToScreen1Btn" class="btn-ghost">← Change Model</button>
@@ -137,7 +162,7 @@
           </button>
         </div>
 
-        <div class="divider-or"><span>or diagnose from your photo / video / notes</span></div>
+        <div class="divider-or"><span>or diagnose from your photo, video, or notes</span></div>
 
         <button id="diagnoseBtn" class="btn-primary">
           <span class="btn-text">🔍 Run Custom AI Diagnosis</span>
@@ -188,21 +213,25 @@
               </div>
             </div>
           </div>
-          <div class="prep-footer">
+          <div class="prep-footer prep-footer-split">
+            <button type="button" id="prepPractice3dBtn" class="btn-secondary">
+              🛠️ Practice This Fix in 3D First
+            </button>
             <button type="button" id="startRepairBtn" class="btn-primary">
               Start Guided Repair (Step 1) →
             </button>
           </div>
         </div>
 
-        <!-- STEPS 1..N: FOCUSED 1-STEP WORKSPACE (3D DEFAULT + PHOTO TAB) -->
+        <!-- STEPS 1..N: FOCUSED 1-STEP WORKSPACE (3D DEFAULT + PRACTICE + PHOTO TAB) -->
         <div id="activeStepView" class="repair-workspace hidden">
-          <!-- Left: 3D Schematic (Default) + Photo Tab -->
+          <!-- Left: 3D Schematic (Default) + Practice 3D Launch + Photo Tab -->
           <div class="visual-pane">
             <div class="schematic-wrapper">
               <div class="schematic-toolbar">
                 <div class="view-tabs" role="tablist">
                   <button type="button" class="view-tab active" data-view="3d">🧊 3D</button>
+                  <button type="button" class="view-tab" data-view="practice">🛠️ Practice</button>
                   <button type="button" class="view-tab" data-view="photo">📷 Photo</button>
                 </div>
                 <span id="schematicPartLabel" class="schematic-label">🎯 Mitsubishi Electric Starmex</span>
@@ -216,9 +245,12 @@
                     <option value="sharp-inverter">Sharp Inverter</option>
                   </select>
                   <button type="button" id="toggleCoverBtn" class="btn-mini">Open Cover</button>
+                  <button type="button" id="toggleExplodeBtn" class="btn-mini">Explode</button>
+                  <button type="button" id="toggleXrayBtn" class="btn-mini">X-Ray</button>
                   <button type="button" id="resetViewBtn" class="btn-mini">Reset</button>
                 </div>
                 <div id="schematic3d" class="schematic-canvas"></div>
+                <div class="schematic-hint">Drag to orbit · Scroll to zoom · Click <strong>🛠️ Practice</strong> for hands-on tools</div>
               </div>
 
               <div id="photoGuide" class="photo-guide hidden">
@@ -250,6 +282,248 @@
         </div>
       </section>
     </main>
+
+    <!-- ============================================================ -->
+    <!-- INTERACTIVE 3D PRACTICE LAB (FULL SPATIAL SIMULATOR)          -->
+    <!-- ============================================================ -->
+    <section id="practiceLabSection" class="practice-lab hidden" aria-label="Interactive 3D Practice Lab">
+      <div id="pl-viewport" class="pl-viewport" aria-label="Interactive 3D Mitsubishi Starmex Viewport"></div>
+      <div id="pl-toast-container" class="pl-toast-container" aria-live="polite"></div>
+
+      <!-- Floating Top Controls -->
+      <div class="pl-top-bar">
+        <button type="button" id="pl-btn-back-repair" class="glass-pill pl-back-pill hidden">
+          ← Back to Guided Repair
+        </button>
+
+        <nav class="glass-pill segmented-pill-bar" role="tablist" aria-label="Practice Modes">
+          <button type="button" class="pl-segment-tab segment-tab active" data-mode="exploded" role="tab" aria-selected="true">
+            <span>Inspect</span>
+          </button>
+          <button type="button" class="pl-segment-tab segment-tab" data-mode="quick_wash" role="tab" aria-selected="false">
+            <span>2-Week Wash</span>
+            <span class="tab-badge-step">7 steps</span>
+          </button>
+          <button type="button" class="pl-segment-tab segment-tab" data-mode="deep_clean" role="tab" aria-selected="false">
+            <span>Deep Clean</span>
+            <span class="tab-badge-step badge-deep">18 steps</span>
+          </button>
+          <button type="button" class="pl-segment-tab segment-tab" data-mode="leak_fix" role="tab" aria-selected="false">
+            <span>Leak Fix</span>
+            <span class="tab-badge-step badge-leak">17 steps</span>
+          </button>
+        </nav>
+
+        <div class="glass-pill quick-actions-pill">
+          <button type="button" id="pl-btn-toggle-pins" class="action-btn active" title="Toggle part pins (P)">
+            <span>Pins</span>
+          </button>
+          <button type="button" id="pl-btn-toggle-xray" class="action-btn" title="Toggle X-Ray shell (X)">
+            <span>X-Ray</span>
+          </button>
+          <button type="button" id="pl-btn-reset-cam" class="action-btn" title="Reset camera (R)">
+            <span>Reset</span>
+          </button>
+          <div class="pill-divider"></div>
+          <button type="button" id="pl-btn-open-safety" class="action-btn safety-btn" title="Safety checklist">
+            <span>⚠️ Safety</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Collapsible Right Glass Card -->
+      <aside id="pl-info-dock" class="glass-card side-info-dock">
+        <button type="button" id="pl-btn-collapse-dock" class="dock-collapse-toggle" title="Collapse/Expand Panel" aria-label="Collapse panel">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </button>
+
+        <div class="dock-inner-content">
+          <!-- Inspect / Exploded Panel -->
+          <div id="pl-panel-exploded">
+            <span class="panel-eyebrow">EXPLODED ANATOMY</span>
+            <h2 class="panel-title">Starmex MSXY-FN10VE</h2>
+            <p class="panel-desc">Click any numbered pin or drag to orbit all 11 serviceable layers.</p>
+
+            <div class="pins-strip" id="pl-pins-strip"></div>
+
+            <div class="part-detail-card">
+              <div class="part-card-header">
+                <span class="part-pin-badge" id="pl-part-badge-pin">#1</span>
+                <div class="part-title-wrap">
+                  <h3 class="part-name" id="pl-part-title-name">Front Panel</h3>
+                  <div class="part-sub-meta">
+                    <span id="pl-part-category">Exterior</span> · <span id="pl-part-interval">Every 2–4 weeks</span>
+                  </div>
+                </div>
+              </div>
+              <div class="part-diy-badge-row">
+                <span class="diy-level-pill" id="pl-part-diy-level">Easy DIY</span>
+              </div>
+              <div class="part-card-body">
+                <div class="spec-block">
+                  <span class="spec-label">Function</span>
+                  <p class="spec-text" id="pl-part-desc"></p>
+                </div>
+                <div class="spec-block manual-block">
+                  <div class="spec-label-row"><span>📖</span><span class="spec-label">Factory Manual Note</span></div>
+                  <p class="spec-text" id="pl-part-manual-notes"></p>
+                </div>
+                <div class="spec-block sg-tip-block">
+                  <div class="spec-label-row"><span>🇸🇬</span><span class="spec-label">Singapore Tip</span></div>
+                  <p class="spec-text" id="pl-part-sg-tip"></p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mission Mode Panel -->
+          <div id="pl-panel-mission" style="display: none;">
+            <div class="mission-header-bar">
+              <div>
+                <span class="mission-eyebrow" id="pl-mission-eyebrow">HANDS-ON SIMULATION</span>
+                <h2 class="mission-title" id="pl-mission-title-text">2-Week Quick Wash</h2>
+              </div>
+              <div class="mission-step-counter">
+                <span id="pl-mission-step-index">1</span><span class="step-sep">/</span><span class="step-total" id="pl-mission-step-total">7</span>
+              </div>
+            </div>
+
+            <div class="mission-progress-track">
+              <div class="mission-progress-fill" id="pl-mission-progress-bar" style="width: 14%;"></div>
+            </div>
+
+            <div class="active-step-card" id="pl-active-step-card">
+              <div class="step-card-header">
+                <span class="step-badge">ACTIVE STEP</span>
+                <div class="required-tool-badge">
+                  <span id="pl-step-tool-icon">✋</span>
+                  <span id="pl-step-tool-name">Gloved Hand</span>
+                </div>
+              </div>
+
+              <h3 class="pl-step-title" id="pl-step-title">Switch Off 20A Isolator</h3>
+              <p class="step-instruction" id="pl-step-instruction"></p>
+
+              <div class="step-callout warning-callout" id="pl-step-warning-box">
+                <div class="callout-head"><span>⚠️</span><span class="callout-title">Safety Warning</span></div>
+                <p id="pl-step-warning-text"></p>
+              </div>
+
+              <div class="step-callout sg-callout" id="pl-step-sg-box">
+                <div class="callout-head"><span>🇸🇬</span><span class="callout-title">HDB Tip</span></div>
+                <p id="pl-step-sg-text"></p>
+              </div>
+
+              <div class="step-actions-footer">
+                <button type="button" id="pl-btn-auto-step" class="btn-subtle-auto">
+                  ▶ Watch Demo
+                </button>
+                <div class="nav-step-buttons">
+                  <button type="button" id="pl-btn-prev-step" class="btn-icon-step" title="Previous Step" disabled>‹</button>
+                  <button type="button" id="pl-btn-restart-mission" class="btn-icon-step" title="Restart Mission">↻</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="pl-mission-complete-card" class="mission-complete-card" style="display: none;">
+              <div class="complete-celebration-icon">🎉</div>
+              <span class="complete-eyebrow">MISSION COMPLETE</span>
+              <h3 class="complete-title" id="pl-complete-title">Done!</h3>
+              <p class="complete-desc" id="pl-complete-desc"></p>
+              <div class="complete-actions">
+                <button type="button" id="pl-btn-next-mission-cta" class="cta-pill-btn">Try Deep Clean →</button>
+                <button type="button" id="pl-btn-finish-to-explode" class="secondary-pill-btn">Explore Exploded View</button>
+                <button type="button" id="pl-btn-replay-mission" class="ghost-pill-btn">Replay Mission</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Bottom Floating Dock -->
+      <div class="bottom-dock">
+        <div id="pl-dock-exploded-controls" class="glass-pill exploded-controls-bar">
+          <div class="explode-slider-group">
+            <span class="slider-endpoint-label">Assembled</span>
+            <div class="slider-wrapper">
+              <input type="range" id="pl-explode-slider" min="0" max="100" value="100" step="1" aria-label="Explode Animation Factor" />
+              <div class="slider-progress-bar" id="pl-explode-slider-fill" style="width: 100%;"></div>
+            </div>
+            <span class="slider-endpoint-label">Exploded</span>
+            <span class="slider-value-pill" id="pl-explode-val-badge">100%</span>
+          </div>
+          <div class="dock-sep"></div>
+          <button type="button" id="pl-btn-start-wash-cta" class="cta-pill-btn">
+            Start 2-Week Wash →
+          </button>
+        </div>
+
+        <div id="pl-dock-mission-tray" class="glass-pill tool-tray-bar" style="display: none;">
+          <div class="tray-label-wrap">
+            <span class="tray-label">TOOL TRAY</span>
+            <span class="tray-sub">1–4 · Right-drag orbit</span>
+          </div>
+
+          <div class="tools-cluster" role="radiogroup" aria-label="Hands-On Tools">
+            <button type="button" class="pl-tool-btn tool-btn active" data-tool="hand" role="radio" aria-checked="true">
+              <span class="tool-key">1</span>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+              <span class="tool-title">Gloved Hand</span>
+            </button>
+            <button type="button" class="pl-tool-btn tool-btn" data-tool="screwdriver" role="radio" aria-checked="false">
+              <span class="tool-key">2</span>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+              <span class="tool-title">Phillips #2</span>
+            </button>
+            <button type="button" class="pl-tool-btn tool-btn" data-tool="shield" role="radio" aria-checked="false">
+              <span class="tool-key">3</span>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span class="tool-title">PCB Shield</span>
+            </button>
+            <button type="button" class="pl-tool-btn tool-btn" data-tool="brush" role="radio" aria-checked="false">
+              <span class="tool-key">4</span>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.06 11.9 8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.08"/><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z"/></svg>
+              <span class="tool-title">Soft Brush</span>
+            </button>
+          </div>
+
+          <div class="dock-sep"></div>
+
+          <div class="target-hint-pill">
+            <span class="pulse-indicator"></span>
+            <span class="dock-hint" id="pl-dock-hint-text">Follow cyan 3D arrow</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Practice Lab Safety Modal -->
+      <div id="pl-safety-modal-backdrop" class="pl-modal-backdrop" style="display: none;" aria-hidden="true">
+        <div class="pl-modal-card">
+          <div class="pl-modal-header">
+            <div class="pl-modal-title-group">
+              <span class="pl-modal-icon">⚠️</span>
+              <div>
+                <h3 class="pl-modal-title">Singapore Aircon DIY Safety Checklist</h3>
+                <p class="pl-modal-subtitle">Mitsubishi Electric Starmex (MSXY-FN / MSY-GE)</p>
+              </div>
+            </div>
+            <button type="button" id="pl-btn-close-safety" class="btn-close-modal" aria-label="Close">✕</button>
+          </div>
+          <div class="pl-modal-body">
+            <div class="safety-rules-grid" id="pl-safety-rules-grid"></div>
+            <div class="safety-footer-alert">
+              <span>🛡️</span>
+              <p>Always isolate the 20A wall switch before opening the front panel. Never spray water or chemicals near the right-side PCB box.</p>
+            </div>
+          </div>
+          <div class="pl-modal-actions">
+            <button type="button" id="pl-btn-modal-got-it" class="cta-pill-btn">Got It</button>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
 
   <!-- API Key Modal -->
@@ -269,6 +543,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=4"></script>
+  <script type="module" src="app.js?v=5"></script>
 </body>
 </html>
