@@ -1,0 +1,42 @@
+# Collaborative Decision Log (DECISIONS.md)
+
+Track key product, UX, and technical decisions made during **JustBuildLah** so both teammates and AI agents have shared context.
+
+---
+
+## Template for New Decisions
+```markdown
+## ADR-XXX: <Short Title>
+- **Date:** YYYY-MM-DD HH:MM
+- **Author(s):** <Name(s)>
+- **Status:** Proposed | Accepted | Superseded
+- **Context:** Why are we making this decision?
+- **Decision:** What did we decide?
+- **Consequences / Next Steps:** Trade-offs or follow-ups.
+```
+
+---
+
+## ADR-001: Start with Split-Unit Aircons as the First Appliance
+- **Date:** 2026-12-05 11:35
+- **Author(s):** Team FixLah
+- **Status:** Accepted
+- **Context:** We want to build a repository of home DIY maintenance simulators, but need a working end-to-end demo within 20 minutes.
+- **Decision:** Focus the initial vertical slice on split-unit aircons (leaking water, blinking timer LEDs, warm air/dirty filters) before expanding to washing machines, fridges, or water heaters.
+- **Consequences / Next Steps:** Prompts, symptom chips, and 3D schematics are tailored to split-unit aircons first; future appliances can be added as pluggable modules.
+
+## ADR-002: Zero-Build Static Web App + Client-Side Gemini 2.5 Flash
+- **Date:** 2026-12-05 11:36
+- **Author(s):** Team FixLah
+- **Status:** Accepted
+- **Context:** Time is tight at the hackathon; `npm install` and backend deployment add friction. We need native video + audio + image understanding.
+- **Decision:** Build a zero-build static web app (`index.html`, `styles.css`, `app.js`) that calls the Gemini `gemini-2.5-flash` REST API directly from the browser using a user-supplied key stored in `localStorage`, returning structured JSON (`responseMimeType: "application/json"`). Include offline demo presets for instant testing.
+- **Consequences / Next Steps:** Zero setup time for collaborators (`python3 -m http.server 8080`). Video uploads are capped at ~18MB inline base64 (fine for 10–15s clips). If we deploy publicly later, move the API call behind a serverless proxy.
+
+## ADR-003: Procedural Three.js 3D Schematic Synced to Repair Steps
+- **Date:** 2026-12-05 11:38
+- **Author(s):** Team FixLah
+- **Status:** Accepted
+- **Context:** Text-only repair steps are harder to follow; a 3D schematic makes the DIY maintenance simulator much clearer and more engaging.
+- **Decision:** Embed a procedural Three.js (`esm.sh/three`) 3D Split-Unit Aircon model in `schematic3d.js` with named parts (`isolator`, `panel`, `filters`, `coils`, `drain_tray`, `drain_pipe`, `louver`, `pcb`, `chassis`). Each checklist step carries a `part` tag so clicking a step highlights the component, opens the cover, or slides out the filters automatically.
+- **Consequences / Next Steps:** No external `.glb` assets needed for the MVP; easy to swap in higher-detail GLTF/GLB models later if desired.
