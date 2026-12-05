@@ -185,7 +185,7 @@ backToScreen2Btn?.addEventListener("click", () => showScreen(2));
 
 primaryModelSelect?.addEventListener("change", () => {
   const val = primaryModelSelect.value;
-  if (val === "daikin-ismileeco" || val === "mitsubishi-starmex") {
+  if (MODEL_REGISTRY[val]) {
     modelSelect.value = val;
     if (schematic3d) {
       const name = schematic3d.setModel(val);
@@ -858,6 +858,8 @@ function renderResult(data) {
   const applianceLower = (data.appliance || primaryModelSelect?.value || "").toLowerCase();
   if (applianceLower.includes("daikin")) {
     modelSelect.value = "daikin-ismileeco";
+  } else if (applianceLower.includes("sharp")) {
+    modelSelect.value = "sharp-inverter";
   } else if (applianceLower.includes("mitsubishi") || applianceLower.includes("starmex")) {
     modelSelect.value = "mitsubishi-starmex";
   }

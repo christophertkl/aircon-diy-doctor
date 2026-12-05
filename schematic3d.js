@@ -27,6 +27,14 @@ function createLogoTexture(modelId) {
     ctx.fillStyle = "#16a34a";
     ctx.font = "600 16px -apple-system, BlinkMacSystemFont, sans-serif";
     ctx.fillText("iSmileEco  INVERTER", 174, 92);
+  } else if (modelId === "sharp-inverter") {
+    // Sharp bold red wordmark + Plasmacluster Inverter subtitle
+    ctx.fillStyle = "#e11d48";
+    ctx.font = "900 34px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.fillText("SHARP", 186, 66);
+    ctx.fillStyle = "#0284c7";
+    ctx.font = "600 15px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.fillText("PLASMACLUSTER  INVERTER", 142, 92);
   } else {
     // Mitsubishi 3-diamond red emblem
     ctx.fillStyle = "#dc2626";
@@ -83,6 +91,14 @@ export const MODEL_REGISTRY = {
     ledColor: 0x38bdf8,
     dualVane: false,
     curvedSmilePanel: true
+  },
+  "sharp-inverter": {
+    id: "sharp-inverter",
+    name: "Sharp Inverter Split-Unit (Plasmacluster)",
+    accentColor: 0xe11d48,
+    ledColor: 0xf59e0b,
+    dualVane: false,
+    curvedSmilePanel: false
   }
 };
 
