@@ -1,8 +1,11 @@
-# Image credits
+# Image Credits & Provenance
 
-| File | Original | Author | Licence |
-|---|---|---|---|
-| `split-unit-panasonic.jpg` | [Panasonic AIR CONDITIONER INDOOR UNIT CS-C10KJ2 (2).jpg](https://commons.wikimedia.org/wiki/File:Panasonic_AIR_CONDITIONER_INDOOR_UNIT_CS-C10KJ2_(2).jpg) | Dinkun Chen | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
-| `split-unit-mhi.jpg` | [MITSUBISHI HEAVY INDUSTRIES AIR CONDITIONER INDOOR UNIT SRK285CENF W.jpg](https://commons.wikimedia.org/wiki/File:MITSUBISHI_HEAVY_INDUSTRIES_AIR_CONDITIONER_INDOOR_UNIT_SRK285CENF_W.jpg) | Dinkun Chen | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+All current reference visuals in `img/` are custom-generated technical DIY reference illustrations inspected for physical accuracy per `DECISIONS.md` (ADR-008):
 
-Both files are 1920 px wide copies of the originals, unchanged. The app draws its circles on top in HTML/CSS; the image files are not edited.
+| File | Purpose |
+|---|---|
+| `starmex-ref.jpg` | Front-view Mitsubishi Electric Starmex wall-mounted split unit reference for calibrated part hotspots (`photoGuide.js`). |
+| `ref-isolator-off.jpg` | Close-up of a SG-style 20A DP Aircon wall isolator switch flipped OFF. |
+| `ref-filters-slide.jpg` | Close-up of hands gripping bottom tabs and sliding a mesh filter downward and forward out of its track. |
+| `ref-drain-tray-algae.jpg` | Close-up flashlight view of standing water and algae/biofilm in the condensate drain tray beneath aluminum coils. |
+| `ref-drain-vacuum.jpg` | Close-up of a wet/dry vacuum hose sealed with a damp microfiber rag over a PVC drain pipe exit. |

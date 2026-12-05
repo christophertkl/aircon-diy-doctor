@@ -9,11 +9,14 @@
 ## 2. Architecture & File Map
 Keep the stack **zero-build** (plain ES modules + CDN Three.js) unless a decision in `DECISIONS.md` explicitly approves a bundler.
 
-- `index.html` — Single-page mobile-first UI (capture/upload, symptom chips, diagnosis card, 3D viewer, repair checklist, API key modal).
-- `styles.css` — Dark theme styling and responsive layout.
-- `app.js` — Main app logic, Gemini `gemini-3.5-flash-lite` REST call (`responseMimeType: "application/json"`), demo presets, and checklist-to-3D synchronization.
-- `schematic3d.js` — Procedural Three.js 3D Split-Unit Aircon model (`AirconSchematic3D`) with named parts:
+- `index.html` — Zero-scroll 3-screen mobile-first wizard (`1. Model` → `2. Problem` → `3. Guided Repair` with horizontal timeline, Prep view, focused 1-step view, 3D/Photo toggle, and API key modal).
+- `styles.css` — Dark theme styling, wizard stepper, horizontal timeline, and responsive layout.
+- `app.js` — Main app logic, Gemini `gemini-3.5-flash-lite` REST call (`responseMimeType: "application/json"`), brand-aware granular demo presets, per-step inline SVG action cues, close-up "What to look for" reference photos, and dynamic Web Speech API (`speechSynthesis`) voice narration.
+- `schematic3d.js` — Procedural Three.js 3D Model Registry (`MODEL_REGISTRY`: Mitsubishi Electric Starmex & Daikin iSmileEco) with named parts:
   `isolator`, `panel`, `filters`, `coils`, `drain_tray`, `drain_pipe`, `louver`, `pcb`, `chassis`.
+- `photoGuide.js` — Real-photo part locator with calibrated hotspot circles synced to each repair step.
+- `errorCodes.js` — Verified official manufacturer error-code lookup table (Sharp & Daikin).
+- `img/` — Reference images (`starmex-ref.jpg`, `ref-isolator-off.jpg`, `ref-filters-slide.jpg`, `ref-drain-tray-algae.jpg`, `ref-drain-vacuum.jpg`) and `CREDITS.md`.
 - `DECISIONS.md` — Collaborative Architecture & Product Decision Log.
 
 ## 3. Local Development

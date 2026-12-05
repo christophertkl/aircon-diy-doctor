@@ -154,9 +154,10 @@ resetViewBtn.addEventListener("click", () => {
   s.resetView();
   toggleCoverBtn.textContent = "Open Cover";
   toggleCoverBtn.classList.remove("active");
-  toggleExplodeBtn.textContent = "Explode View";
+  toggleExplodeBtn.textContent = "Explode";
   toggleExplodeBtn.classList.remove("active");
-  schematicPartLabel.textContent = "🎯 Full Split-Unit Aircon";
+  const activeName = MODEL_REGISTRY[modelSelect.value]?.name || "Mitsubishi Electric Starmex";
+  schematicPartLabel.textContent = `🎯 ${activeName}`;
 });
 
 const mediaInput = document.getElementById("mediaInput");
@@ -166,12 +167,10 @@ const previewWrapper = document.getElementById("previewWrapper");
 const imagePreview = document.getElementById("imagePreview");
 const videoPreview = document.getElementById("videoPreview");
 const clearMediaBtn = document.getElementById("clearMediaBtn");
-const symptomChips = document.querySelectorAll(".chip");
 const notesInput = document.getElementById("notesInput");
 const diagnoseBtn = document.getElementById("diagnoseBtn");
 const loadingSpinner = document.getElementById("loadingSpinner");
 const errorBanner = document.getElementById("errorBanner");
-const resultSection = document.getElementById("resultSection");
 
 const apiKeyBtn = document.getElementById("apiKeyBtn");
 const apiStatusDot = document.getElementById("apiStatusDot");
@@ -182,7 +181,6 @@ const saveApiKeyBtn = document.getElementById("saveApiKeyBtn");
 const cancelModalBtn = document.getElementById("cancelModalBtn");
 
 let selectedFile = null;
-let selectedSymptoms = new Set();
 
 const DEMO_RESULTS = {
   leak: {
@@ -446,20 +444,6 @@ saveApiKeyBtn.addEventListener("click", () => {
   closeModal();
 });
 
-// Symptom chips
-symptomChips.forEach((chip) => {
-  chip.addEventListener("click", () => {
-    const symptom = chip.dataset.symptom;
-    if (selectedSymptoms.has(symptom)) {
-      selectedSymptoms.delete(symptom);
-      chip.classList.remove("active");
-    } else {
-      selectedSymptoms.add(symptom);
-      chip.classList.add("active");
-    }
-  });
-});
-
 // File handling
 function handleFile(file) {
   if (!file) return;
@@ -569,8 +553,8 @@ diagnoseBtn.addEventListener("click", async () => {
     return;
   }
 
-  if (!selectedFile && selectedSymptoms.size === 0 && !notesInput.value.trim()) {
-    showError("Please upload/take a photo or video of your aircon, or describe the symptoms.");
+  if (!selectedFile && !notesInput.value.trim()) {
+    showError("Please upload a photo/video on Screen 1, enter notes/error code, or pick one of the Common Problems above.");
     return;
   }
 
@@ -589,14 +573,15 @@ diagnoseBtn.addEventListener("click", async () => {
       });
     }
 
-    const symptomsText = Array.from(selectedSymptoms).join(", ") || "None selected";
+    const selectedModelLabel =
+      primaryModelSelect?.options[primaryModelSelect.selectedIndex]?.text || "Not specified";
     const notesText = notesInput.value.trim() || "None provided";
 
     const prompt = `You are an expert home DIY HVAC / Aircon maintenance technician.
-Analyze the provided photo/video (including any visible error codes, blinking LEDs, leaks, ice, dirty filters, or sounds in the video) and the user's notes.
+Analyze the provided photo/video (including any visible error codes, blinking LEDs, leaks, ice, dirty filters, or sounds in the video) and the user's selected model and notes.
 
-User-selected symptoms: ${symptomsText}
-User notes / model: ${notesText}
+User-selected aircon model: ${selectedModelLabel}
+User notes / error code: ${notesText}
 
 Use "Call a Pro" for any refrigerant, compressor, outdoor-unit internal, or live-electrical work.
 STRICT SAFETY & ACCURACY GUARDRAILS:
@@ -679,7 +664,7 @@ function setLoading(isLoading) {
   loadingSpinner.classList.toggle("hidden", !isLoading);
   diagnoseBtn.querySelector(".btn-text").textContent = isLoading
     ? "Analyzing aircon..."
-    : "🔍 Diagnose & Generate Fix Guide";
+    : "🔍 Run Custom AI Diagnosis";
 }
 
 function renderResult(data) {
