@@ -513,12 +513,12 @@ export class AirconSchematic3D {
       this.blowerFan.rotation.x += 0.04;
     }
 
-    // Slide filters out when focused or exploded
+    // Slide filters DOWNWARD and forward along their angled tracks when focused or exploded
     const filtersOut = this.isExploded || this.activePart === "filters";
     this.parts.filters.group.position.z +=
-      ((filtersOut ? 0.58 : 0) - this.parts.filters.group.position.z) * 0.1;
+      ((filtersOut ? 0.44 : 0) - this.parts.filters.group.position.z) * 0.1;
     this.parts.filters.group.position.y +=
-      ((filtersOut ? 0.24 : 0) - this.parts.filters.group.position.y) * 0.1;
+      ((filtersOut ? -0.32 : 0) - this.parts.filters.group.position.y) * 0.1;
 
     // Exploded view offsets
     const explodeOffsets = {
